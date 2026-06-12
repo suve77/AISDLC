@@ -1,0 +1,123 @@
+{
+  "stage": "05-enterprise-forward-engineering",
+  "generated_from": "architecture-output/final/*",
+  "capabilities": [
+    {
+      "id": "CAP-001",
+      "name": "Product Catalog Management",
+      "description": "Browsing, querying, and administering catalog items, brands, and types.",
+      "status": "candidate",
+      "supporting_components": [
+        "CatalogItem (Entity)",
+        "CatalogBrand (Entity)",
+        "CatalogType (Entity)",
+        "CatalogItem/Brand/Type Endpoints (PublicApi)",
+        "CatalogItemPage/List.razor (BlazorAdmin)",
+        "CachedCatalogItemServiceDecorator (BlazorAdmin)"
+      ],
+      "evidence": [
+        {"source": "final/diagrams/component-view.mmd", "note": "Catalog Module subgraph", "confidence": 0.7},
+        {"source": "final/forward-engineering-input-map.md", "note": "Catalog Service candidate, strongest boundary", "confidence": 0.7}
+      ],
+      "confidence": 0.7,
+      "notes": "Strongest module boundary identified; PublicApi endpoint route/verb detail mostly unconfirmed (see open-questions.md item 3)."
+    },
+    {
+      "id": "CAP-002",
+      "name": "Identity & Authentication",
+      "description": "User authentication, JWT issuance, account/profile management for storefront and admin.",
+      "status": "candidate",
+      "supporting_components": [
+        "AuthenticateEndpoint (PublicApi)",
+        "ITokenClaimsService",
+        "SignInManager (Infrastructure - unknown)",
+        "UserController (Web)",
+        "ManageController (Web)",
+        "Areas/Identity/Pages/Account/* (Web, referenced in input map, not directly evidenced)",
+        "CustomAuthStateProvider (BlazorAdmin)"
+      ],
+      "evidence": [
+        {"source": "final/diagrams/call-flow-view.mmd", "note": "FLOW-001 confirmed authenticate flow, confidence 0.75", "confidence": 0.75},
+        {"source": "final/forward-engineering-input-map.md", "note": "High afferent coupling, candidate shared auth service", "confidence": 0.6}
+      ],
+      "confidence": 0.6,
+      "notes": "Highly coupled to all other modules. UserController/ManageController action-level detail unknown (open-questions.md item 4)."
+    },
+    {
+      "id": "CAP-003",
+      "name": "Shopping Basket Management",
+      "description": "Maintaining a shopper's basket and basket items prior to checkout.",
+      "status": "candidate",
+      "supporting_components": [
+        "Basket (Entity)",
+        "BasketItem (Entity)",
+        "BasketService",
+        "Pages/Basket/* (Web, referenced in input map, not directly evidenced)"
+      ],
+      "evidence": [
+        {"source": "final/diagrams/component-view.mmd", "note": "Basket Module subgraph", "confidence": 0.6},
+        {"source": "final/open-questions.md", "note": "item 10: no PublicApi entry point evidenced for Basket", "confidence": 0.5}
+      ],
+      "confidence": 0.55,
+      "notes": "No confirmed HTTP API surface for Basket; needs explicit API design before extraction."
+    },
+    {
+      "id": "CAP-004",
+      "name": "Order Management",
+      "description": "Order placement, order line items, and order history.",
+      "status": "candidate",
+      "supporting_components": [
+        "Order (Entity)",
+        "OrderItem (Entity)",
+        "Address (Entity, referenced in input map, not directly evidenced)",
+        "CatalogItemOrdered (referenced in input map, not directly evidenced)",
+        "OrderService",
+        "OrderController (Web)"
+      ],
+      "evidence": [
+        {"source": "final/diagrams/component-view.mmd", "note": "Orders Module subgraph plus cross-module dependency on BasketService", "confidence": 0.6},
+        {"source": "final/diagrams/call-flow-view.mmd", "note": "FLOW-003 partial/low-confidence checkout flow (0.45)", "confidence": 0.45}
+      ],
+      "confidence": 0.5,
+      "notes": "Tightly coupled to Basket via EmptyBasketOnCheckoutException (ARCH-VIOL-001); recommend extracting last."
+    },
+    {
+      "id": "CAP-005",
+      "name": "Store Administration (Admin UI)",
+      "description": "Administrative front-end for managing catalog and other store data.",
+      "status": "candidate",
+      "supporting_components": [
+        "BlazorAdmin (deployable unit)",
+        "CatalogItemPage/List.razor",
+        "CachedCatalogItemServiceDecorator",
+        "CustomAuthStateProvider"
+      ],
+      "evidence": [
+        {"source": "final/diagrams/container-view.mmd", "note": "BlazorAdmin is a separate deployable unit", "confidence": 0.7},
+        {"source": "final/forward-engineering-input-map.md", "note": "Candidate independent admin frontend", "confidence": 0.6}
+      ],
+      "confidence": 0.6,
+      "notes": "Already deployed separately; integration contract with PublicApi via BlazorShared is unconfirmed (open-questions.md item 6)."
+    },
+    {
+      "id": "CAP-006",
+      "name": "Data Persistence / Identity Store (Infrastructure)",
+      "description": "EF Core data access, repository implementations, and Identity user store backing the application.",
+      "status": "unknown",
+      "supporting_components": [
+        "src/Infrastructure (contents unknown)"
+      ],
+      "evidence": [
+        {"source": "final/open-questions.md", "note": "item 1: no Infrastructure files in evidence despite being referenced as a project dependency", "confidence": 0.2}
+      ],
+      "confidence": 0.2,
+      "notes": "Cannot be treated as a capability candidate until contents are documented; blocks data ownership decisions (APP-RISK-004)."
+    }
+  ],
+  "unresolved": [
+    "Infrastructure project contents (open-questions.md item 1)",
+    "BlazorShared project contents and role (open-questions.md item 2)",
+    "PublicApi catalog endpoint routes/verbs (open-questions.md item 3)",
+    "Web controller action-level detail (open-questions.md item 4)"
+  ]
+}

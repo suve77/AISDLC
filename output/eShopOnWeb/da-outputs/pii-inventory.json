@@ -1,0 +1,76 @@
+```json
+{
+  "db_connection": "CODE-ONLY — DB not connected, see schema-catalogue.json",
+  "pii_fields": [
+    {
+      "database": "eShopIdentity",
+      "table": "AspNetUsers",
+      "column": "Email",
+      "classification": "PII — direct identifier",
+      "evidence": "EF Identity standard column, populated from registration form (email used as both UserName and Email per AppIdentityDbContextSeed.cs)"
+    },
+    {
+      "database": "eShopIdentity",
+      "table": "AspNetUsers",
+      "column": "NormalizedEmail",
+      "classification": "PII — direct identifier (derived)",
+      "evidence": "EF Identity standard column"
+    },
+    {
+      "database": "eShopIdentity",
+      "table": "AspNetUsers",
+      "column": "UserName / NormalizedUserName",
+      "classification": "PII — direct identifier (here it IS the email address)",
+      "evidence": "AppIdentityDbContextSeed.cs sets UserName = Email for both demo and admin accounts"
+    },
+    {
+      "database": "eShopIdentity",
+      "table": "AspNetUsers",
+      "column": "PhoneNumber",
+      "classification": "PII — direct identifier",
+      "evidence": "Standard ASP.NET Identity column, exposed via Web/Controllers/ManageController.cs"
+    },
+    {
+      "database": "eShopIdentity",
+      "table": "AspNetUsers",
+      "column": "PasswordHash",
+      "classification": "SENSITIVE CREDENTIAL (not PII but high-sensitivity) — hashed, not plaintext",
+      "evidence": "Standard ASP.NET Identity column, uses PBKDF2 hashing by default"
+    },
+    {
+      "database": "eShopIdentity",
+      "table": "AspNetUserTokens",
+      "column": "Value",
+      "classification": "SENSITIVE — may contain auth/external-login tokens",
+      "evidence": "Standard ASP.NET Identity token store"
+    },
+    {
+      "database": "eShopCatalog",
+      "table": "Orders",
+      "column": "ShipToAddress_Street, ShipToAddress_City, ShipToAddress_State, ShipToAddress_Country, ShipToAddress_ZipCode",
+      "classification": "PII — physical address (indirect identifier, combinable with BuyerId)",
+      "evidence": "OrderConfiguration.cs OwnsOne(Address) mapping; Address entity in OrderAggregate"
+    },
+    {
+      "database": "eShopCatalog",
+      "table": "Orders / Baskets",
+      "column": "BuyerId",
+      "classification": "PII — pseudonymous identifier linkable to AspNetUsers.UserName/Email in eShopIdentity",
+      "evidence": "Cross-database soft reference, see erd.md"
+    }
+  ],
+  "credential_exposure_findings": [
+    {
+      "severity": "HIGH",
+      "finding": "Plaintext PostgreSQL password 'Clarium123' for user 'postgres' committed in src/PublicApi/appsettings.json, src/PublicApi/appsettings.Docker.json, src/Web/appsettings.json, src/Web/appsettings.Docker.json",
+      "recommendation": "Move to user-secrets / environment variables / Azure Key Vault before any shared or production deployment. Not a PII issue but a credential-management defect — flagged here and in data-quality-report.md."
+    },
+    {
+      "severity": "MEDIUM",
+      "finding": "Hardcoded JWT signing secret and default password in src/ApplicationCore/Constants/AuthorizationConstants.cs (AUTH_KEY, JWT_SECRET_KEY = 'SecretKeyOfDoomThatMustBeAMinimumNumberOfBytes', DEFAULT_PASSWORD = 'Pass@word1'), with TODO comments acknowledging this is unsafe for production.",
+      "recommendation": "Already flagged by original authors via TODO comments — replace with environment-sourced secrets before production use."
+    }
+  ],
+  "buyer_aggregate_note": "The unused Buyer/PaymentMethod entities (BuyerAggregate) define PaymentMethod.CardId/Last4 fields which, if ever activated, would be PCI-scoped data. Currently dead code — see redundancy-analysis.json. Flagged here proactively for Agent 2."
+}
+```

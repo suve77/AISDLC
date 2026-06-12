@@ -1,0 +1,24 @@
+%% Generated from source evidence.
+%% Unknown items are marked as unknown.
+sequenceDiagram
+    participant Client
+    participant AuthenticateEndpoint
+    participant SignInManager as SignInManager (Infrastructure - unknown)
+    participant TokenClaimsService as ITokenClaimsService
+
+    Client->>AuthenticateEndpoint: POST /api/authenticate
+    AuthenticateEndpoint->>SignInManager: PasswordSignInAsync
+    AuthenticateEndpoint->>TokenClaimsService: GetTokenAsync
+    TokenClaimsService-->>Client: JWT token
+
+    Note over Client,TokenClaimsService: FLOW-001 confirmed (confidence 0.75)
+
+    participant BasketPage as Basket/Checkout.cshtml
+    participant BasketService
+    participant OrderService
+
+    Client->>BasketPage: Submit checkout (handler unknown)
+    BasketPage->>BasketService: Get basket (assumed)
+    BasketPage->>OrderService: Place order (assumed)
+    OrderService->>BasketService: Validate basket not empty
+    Note over BasketPage,OrderService: FLOW-003 partial/low-confidence (0.45)

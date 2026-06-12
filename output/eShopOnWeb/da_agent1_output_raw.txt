@@ -1,0 +1,1059 @@
+Now writing all 13 output files.
+
+===DA_FILE_START:schema-catalogue.json===
+```json
+{
+  "db_connection": "CODE-ONLY — psql commands blocked by sandbox/permission settings (every invocation of `psql -h localhost -p 5432 -U postgres ...` returned 'This command requires approval' before execution). Connection strings found in src/PublicApi/appsettings.json and src/Web/appsettings.json point to Host=localhost;Port=5432;Database=eShopCatalog and Database=eShopIdentity, Username=postgres, Password=Clarium123 (PostgreSQL via Npgsql.EntityFrameworkCore.PostgreSQL, confirmed by migration files using NpgsqlValueGenerationStrategy).",
+  "databases": [
+    {
+      "name": "eShopCatalog",
+      "engine": "PostgreSQL (Npgsql EF Core provider)",
+      "context": "CatalogContext (src/Infrastructure/Data/CatalogContext.cs)",
+      "migration_source": "src/Infrastructure/Data/Migrations/20260526102924_InitialPostgres.cs",
+      "tables": [
+        {
+          "name": "Baskets",
+          "entity": "Basket",
+          "columns": [
+            { "name": "Id", "type": "integer", "nullable": false, "key": "PK", "generation": "Identity (NpgsqlValueGenerationStrategy.IdentityByDefaultColumn)" },
+            { "name": "BuyerId", "type": "character varying(256)", "nullable": false, "notes": "Soft FK to AspNetUsers.Id (Identity DB) or anonymous session id — no DB-level FK, see erd.md" }
+          ],
+          "indexes": [],
+          "foreign_keys": [],
+          "row_count": "UNKNOWN — DB not connected. Command attempted: psql -h localhost -p 5432 -U postgres -d eShopCatalog -c \"SELECT count(*) FROM \\\"Baskets\\\";\" (blocked by sandbox approval)"
+        },
+        {
+          "name": "BasketItems",
+          "entity": "BasketItem",
+          "columns": [
+            { "name": "Id", "type": "integer", "nullable": false, "key": "PK", "generation": "Identity" },
+            { "name": "UnitPrice", "type": "numeric(18,2)", "nullable": false },
+            { "name": "Quantity", "type": "integer", "nullable": false },
+            { "name": "CatalogItemId", "type": "integer", "nullable": false, "notes": "Soft FK to Catalog.Id — no DB-level FK constraint, see erd.md" },
+            { "name": "BasketId", "type": "integer", "nullable": false, "key": "FK -> Baskets.Id" }
+          ],
+          "indexes": [
+            { "name": "IX_BasketItems_BasketId", "columns": ["BasketId"], "unique": false }
+          ],
+          "foreign_keys": [
+            { "name": "FK_BasketItems_Baskets_BasketId", "column": "BasketId", "references": "Baskets.Id", "on_delete": "CASCADE" }
+          ],
+          "row_count": "UNKNOWN — DB not connected (see Baskets row_count note for command attempted)"
+        },
+        {
+          "name": "CatalogBrands",
+          "entity": "CatalogBrand",
+          "columns": [
+            { "name": "Id", "type": "integer", "nullable": false, "key": "PK", "generation": "HiLo sequence 'catalog_brand_hilo' (increment 10)" },
+            { "name": "Brand", "type": "character varying(100)", "nullable": false }
+          ],
+          "indexes": [],
+          "foreign_keys": [],
+          "row_count": "UNKNOWN — DB not connected"
+        },
+        {
+          "name": "CatalogTypes",
+          "entity": "CatalogType",
+          "columns": [
+            { "name": "Id", "type": "integer", "nullable": false, "key": "PK", "generation": "HiLo sequence 'catalog_type_hilo' (increment 10)" },
+            { "name": "Type", "type": "character varying(100)", "nullable": false }
+          ],
+          "indexes": [],
+          "foreign_keys": [],
+          "row_count": "UNKNOWN — DB not connected"
+        },
+        {
+          "name": "Catalog",
+          "entity": "CatalogItem",
+          "columns": [
+            { "name": "Id", "type": "integer", "nullable": false, "key": "PK", "generation": "HiLo sequence 'catalog_hilo' (increment 10)" },
+            { "name": "Name", "type": "character varying(50)", "nullable": false },
+            { "name": "Description", "type": "text", "nullable": false },
+            { "name": "Price", "type": "numeric(18,2)", "nullable": false },
+            { "name": "PictureUri", "type": "text", "nullable": true },
+            { "name": "CatalogTypeId", "type": "integer", "nullable": false, "key": "FK -> CatalogTypes.Id" },
+            { "name": "CatalogBrandId", "type": "integer", "nullable": false, "key": "FK -> CatalogBrands.Id" }
+          ],
+          "indexes": [
+            { "name": "IX_Catalog_CatalogBrandId", "columns": ["CatalogBrandId"], "unique": false },
+            { "name": "IX_Catalog_CatalogTypeId", "columns": ["CatalogTypeId"], "unique": false }
+          ],
+          "foreign_keys": [
+            { "name": "FK_Catalog_CatalogBrands_CatalogBrandId", "column": "CatalogBrandId", "references": "CatalogBrands.Id", "on_delete": "CASCADE" },
+            { "name": "FK_Catalog_CatalogTypes_CatalogTypeId", "column": "CatalogTypeId", "references": "CatalogTypes.Id", "on_delete": "CASCADE" }
+          ],
+          "row_count": "UNKNOWN — DB not connected"
+        },
+        {
+          "name": "Orders",
+          "entity": "Order",
+          "columns": [
+            { "name": "Id", "type": "integer", "nullable": false, "key": "PK", "generation": "Identity" },
+            { "name": "BuyerId", "type": "character varying(256)", "nullable": false, "notes": "Soft FK to AspNetUsers.Id (Identity DB)" },
+            { "name": "OrderDate", "type": "timestamp with time zone", "nullable": false, "default": "DateTimeOffset.Now (set in app code, Order.cs)" },
+            { "name": "ShipToAddress_Street", "type": "character varying(180)", "nullable": false, "notes": "Owned-entity (Address) column, EF owns-one mapping" },
+            { "name": "ShipToAddress_City", "type": "character varying(100)", "nullable": false },
+            { "name": "ShipToAddress_State", "type": "character varying(60)", "nullable": false },
+            { "name": "ShipToAddress_Country", "type": "character varying(90)", "nullable": false },
+            { "name": "ShipToAddress_ZipCode", "type": "character varying(18)", "nullable": false }
+          ],
+          "indexes": [],
+          "foreign_keys": [],
+          "row_count": "LOW (expected) — UNKNOWN, DB not connected. Application has no automated order-creation path executed yet beyond seed/demo flows."
+        },
+        {
+          "name": "OrderItems",
+          "entity": "OrderItem",
+          "columns": [
+            { "name": "Id", "type": "integer", "nullable": false, "key": "PK", "generation": "Identity" },
+            { "name": "ItemOrdered_CatalogItemId", "type": "integer", "nullable": false, "notes": "Owned-entity (CatalogItemOrdered) snapshot column — soft FK to Catalog.Id, intentionally not a real FK (order history immutability)" },
+            { "name": "ItemOrdered_ProductName", "type": "character varying(50)", "nullable": false },
+            { "name": "ItemOrdered_PictureUri", "type": "text", "nullable": false },
+            { "name": "UnitPrice", "type": "numeric(18,2)", "nullable": false },
+            { "name": "Units", "type": "integer", "nullable": false },
+            { "name": "OrderId", "type": "integer", "nullable": true, "key": "FK -> Orders.Id" }
+          ],
+          "indexes": [
+            { "name": "IX_OrderItems_OrderId", "columns": ["OrderId"], "unique": false }
+          ],
+          "foreign_keys": [
+            { "name": "FK_OrderItems_Orders_OrderId", "column": "OrderId", "references": "Orders.Id", "on_delete": "NO ACTION (default — column is nullable, no cascade specified)" }
+          ],
+          "row_count": "UNKNOWN — DB not connected"
+        }
+      ],
+      "sequences": [
+        { "name": "catalog_brand_hilo", "increment_by": 10, "used_by": "CatalogBrands.Id" },
+        { "name": "catalog_hilo", "increment_by": 10, "used_by": "Catalog.Id" },
+        { "name": "catalog_type_hilo", "increment_by": 10, "used_by": "CatalogTypes.Id" }
+      ],
+      "triggers": [],
+      "views": []
+    },
+    {
+      "name": "eShopIdentity",
+      "engine": "PostgreSQL (Npgsql EF Core provider, ASP.NET Core Identity)",
+      "context": "AppIdentityDbContext (src/Infrastructure/Identity/AppIdentityDbContext.cs)",
+      "migration_source": "src/Infrastructure/Identity/Migrations/20260526102952_InitialPostgres.cs",
+      "tables": [
+        {
+          "name": "AspNetUsers",
+          "entity": "ApplicationUser : IdentityUser",
+          "columns": [
+            { "name": "Id", "type": "text", "nullable": false, "key": "PK" },
+            { "name": "UserName", "type": "character varying(256)", "nullable": true },
+            { "name": "NormalizedUserName", "type": "character varying(256)", "nullable": true },
+            { "name": "Email", "type": "character varying(256)", "nullable": true, "pii": true },
+            { "name": "NormalizedEmail", "type": "character varying(256)", "nullable": true, "pii": true },
+            { "name": "EmailConfirmed", "type": "boolean", "nullable": false },
+            { "name": "PasswordHash", "type": "text", "nullable": true, "pii": true, "sensitive": "credential hash" },
+            { "name": "SecurityStamp", "type": "text", "nullable": true },
+            { "name": "ConcurrencyStamp", "type": "text", "nullable": true },
+            { "name": "PhoneNumber", "type": "text", "nullable": true, "pii": true },
+            { "name": "PhoneNumberConfirmed", "type": "boolean", "nullable": false },
+            { "name": "TwoFactorEnabled", "type": "boolean", "nullable": false },
+            { "name": "LockoutEnd", "type": "timestamp with time zone", "nullable": true },
+            { "name": "LockoutEnabled", "type": "boolean", "nullable": false },
+            { "name": "AccessFailedCount", "type": "integer", "nullable": false }
+          ],
+          "indexes": [
+            { "name": "EmailIndex", "columns": ["NormalizedEmail"], "unique": false },
+            { "name": "UserNameIndex", "columns": ["NormalizedUserName"], "unique": true }
+          ],
+          "foreign_keys": [],
+          "row_count": "UNKNOWN — DB not connected. Seed code (AppIdentityDbContextSeed.cs) creates 2 known accounts: demouser@microsoft.com, admin@microsoft.com on first run."
+        },
+        {
+          "name": "AspNetRoles",
+          "entity": "IdentityRole",
+          "columns": [
+            { "name": "Id", "type": "text", "nullable": false, "key": "PK" },
+            { "name": "Name", "type": "character varying(256)", "nullable": true },
+            { "name": "NormalizedName", "type": "character varying(256)", "nullable": true },
+            { "name": "ConcurrencyStamp", "type": "text", "nullable": true }
+          ],
+          "indexes": [
+            { "name": "RoleNameIndex", "columns": ["NormalizedName"], "unique": true }
+          ],
+          "foreign_keys": [],
+          "row_count": "UNKNOWN — DB not connected. Seed creates 1 role: 'Administrators'."
+        },
+        {
+          "name": "AspNetRoleClaims",
+          "entity": "IdentityRoleClaim",
+          "columns": [
+            { "name": "Id", "type": "integer", "nullable": false, "key": "PK", "generation": "Identity" },
+            { "name": "RoleId", "type": "text", "nullable": false, "key": "FK -> AspNetRoles.Id" },
+            { "name": "ClaimType", "type": "text", "nullable": true },
+            { "name": "ClaimValue", "type": "text", "nullable": true }
+          ],
+          "indexes": [{ "name": "IX_AspNetRoleClaims_RoleId", "columns": ["RoleId"], "unique": false }],
+          "foreign_keys": [{ "name": "FK_AspNetRoleClaims_AspNetRoles_RoleId", "column": "RoleId", "references": "AspNetRoles.Id", "on_delete": "CASCADE" }],
+          "row_count": "UNKNOWN — DB not connected"
+        },
+        {
+          "name": "AspNetUserClaims",
+          "entity": "IdentityUserClaim",
+          "columns": [
+            { "name": "Id", "type": "integer", "nullable": false, "key": "PK", "generation": "Identity" },
+            { "name": "UserId", "type": "text", "nullable": false, "key": "FK -> AspNetUsers.Id" },
+            { "name": "ClaimType", "type": "text", "nullable": true },
+            { "name": "ClaimValue", "type": "text", "nullable": true }
+          ],
+          "indexes": [{ "name": "IX_AspNetUserClaims_UserId", "columns": ["UserId"], "unique": false }],
+          "foreign_keys": [{ "name": "FK_AspNetUserClaims_AspNetUsers_UserId", "column": "UserId", "references": "AspNetUsers.Id", "on_delete": "CASCADE" }],
+          "row_count": "UNKNOWN — DB not connected"
+        },
+        {
+          "name": "AspNetUserLogins",
+          "entity": "IdentityUserLogin",
+          "columns": [
+            { "name": "LoginProvider", "type": "text", "nullable": false, "key": "PK (composite)" },
+            { "name": "ProviderKey", "type": "text", "nullable": false, "key": "PK (composite)" },
+            { "name": "ProviderDisplayName", "type": "text", "nullable": true },
+            { "name": "UserId", "type": "text", "nullable": false, "key": "FK -> AspNetUsers.Id" }
+          ],
+          "indexes": [{ "name": "IX_AspNetUserLogins_UserId", "columns": ["UserId"], "unique": false }],
+          "foreign_keys": [{ "name": "FK_AspNetUserLogins_AspNetUsers_UserId", "column": "UserId", "references": "AspNetUsers.Id", "on_delete": "CASCADE" }],
+          "row_count": "UNKNOWN — DB not connected"
+        },
+        {
+          "name": "AspNetUserRoles",
+          "entity": "IdentityUserRole",
+          "columns": [
+            { "name": "UserId", "type": "text", "nullable": false, "key": "PK (composite) / FK -> AspNetUsers.Id" },
+            { "name": "RoleId", "type": "text", "nullable": false, "key": "PK (composite) / FK -> AspNetRoles.Id" }
+          ],
+          "indexes": [{ "name": "IX_AspNetUserRoles_RoleId", "columns": ["RoleId"], "unique": false }],
+          "foreign_keys": [
+            { "name": "FK_AspNetUserRoles_AspNetRoles_RoleId", "column": "RoleId", "references": "AspNetRoles.Id", "on_delete": "CASCADE" },
+            { "name": "FK_AspNetUserRoles_AspNetUsers_UserId", "column": "UserId", "references": "AspNetUsers.Id", "on_delete": "CASCADE" }
+          ],
+          "row_count": "UNKNOWN — DB not connected"
+        },
+        {
+          "name": "AspNetUserTokens",
+          "entity": "IdentityUserToken",
+          "columns": [
+            { "name": "UserId", "type": "text", "nullable": false, "key": "PK (composite) / FK -> AspNetUsers.Id" },
+            { "name": "LoginProvider", "type": "text", "nullable": false, "key": "PK (composite)" },
+            { "name": "Name", "type": "text", "nullable": false, "key": "PK (composite)" },
+            { "name": "Value", "type": "text", "nullable": true, "sensitive": "may hold auth/refresh tokens" }
+          ],
+          "indexes": [],
+          "foreign_keys": [{ "name": "FK_AspNetUserTokens_AspNetUsers_UserId", "column": "UserId", "references": "AspNetUsers.Id", "on_delete": "CASCADE" }],
+          "row_count": "UNKNOWN — DB not connected"
+        }
+      ],
+      "sequences": [],
+      "triggers": [],
+      "views": []
+    }
+  ],
+  "orphan_entities_not_in_any_database": [
+    {
+      "entity": "Buyer",
+      "namespace": "Microsoft.eShopWeb.ApplicationCore.Entities.BuyerAggregate",
+      "reason": "Implements IAggregateRoot but is not registered as a DbSet in CatalogContext, has no EF configuration class, and no migration creates a 'Buyers' table. Not constructed anywhere outside its own file.",
+      "see": "redundancy-analysis.json"
+    },
+    {
+      "entity": "PaymentMethod",
+      "namespace": "Microsoft.eShopWeb.ApplicationCore.Entities.BuyerAggregate",
+      "reason": "Referenced only as a collection property on the unused Buyer entity. No table, no configuration, no usages.",
+      "see": "redundancy-analysis.json"
+    }
+  ]
+}
+```
+===DA_FILE_END===
+
+===DA_FILE_START:erd.md===
+```markdown
+# Entity Relationship Diagram — eShopOnWeb
+
+Confidence: 0.85 (code + migrations agree; live row counts unavailable — DB not connected, see schema-catalogue.json)
+
+## Database 1: eShopCatalog (PostgreSQL)
+
+```
+CatalogBrands (1) ──< (many) Catalog
+CatalogTypes  (1) ──< (many) Catalog
+Baskets       (1) ──< (many) BasketItems
+Orders        (1) ──< (many) OrderItems  [OrderItems.OrderId is NULLABLE — see WARNING]
+```
+
+```
+┌────────────────┐        ┌──────────────────┐        ┌────────────────┐
+│  CatalogBrands  │        │      Catalog       │        │  CatalogTypes  │
+│ Id (PK, hilo)   │<──────│ CatalogBrandId(FK) │──────>│ Id (PK, hilo)   │
+│ Brand           │ 1    * │ CatalogTypeId (FK) │ *    1 │ Type            │
+└────────────────┘        │ Id (PK, hilo)      │        └────────────────┘
+                           │ Name, Description  │
+                           │ Price, PictureUri  │
+                           └────────────────────┘
+                                    ▲
+                                    │ (SOFT REFERENCE — no DB FK)
+                                    │
+┌────────────────┐        ┌────────┴──────────┐
+│    Baskets      │        │    BasketItems     │
+│ Id (PK)         │<──────│ BasketId (FK)      │
+│ BuyerId (string)│ 1    * │ CatalogItemId      │── soft ref to Catalog.Id
+└────────────────┘        │ UnitPrice, Quantity│
+       ▲                   └────────────────────┘
+       │ (SOFT REFERENCE — string match, no DB FK)
+       │
+┌──────┴──────────┐
+│  AspNetUsers     │  (eShopIdentity DB — separate database/context)
+│  Id, UserName,   │
+│  Email, ...      │
+└──────┬──────────┘
+       │ (SOFT REFERENCE via Orders.BuyerId / Baskets.BuyerId — string match across DBs)
+       │
+┌──────┴──────────┐        ┌────────────────────┐
+│     Orders       │<──────│     OrderItems       │
+│ Id (PK)          │ 1    * │ OrderId (FK, NULL!) │
+│ BuyerId (string) │        │ ItemOrdered_*       │── owned value object (CatalogItemOrdered)
+│ OrderDate        │        │   .CatalogItemId    │── soft ref to Catalog.Id (snapshot, immutable)
+│ ShipToAddress_*  │── owned value object (Address)
+└─────────────────┘        └────────────────────┘
+```
+
+## Database 2: eShopIdentity (PostgreSQL — ASP.NET Core Identity)
+
+```
+AspNetRoles (1) ──< (many) AspNetRoleClaims
+AspNetRoles (M) ──< AspNetUserRoles >── (M) AspNetUsers
+AspNetUsers (1) ──< (many) AspNetUserClaims
+AspNetUsers (1) ──< (many) AspNetUserLogins
+AspNetUsers (1) ──< (many) AspNetUserTokens
+```
+
+## ⚠️ WARNINGS — Soft / Cross-Database References (no DB-level FK enforcement)
+
+1. **`Baskets.BuyerId` / `Orders.BuyerId` → `AspNetUsers.Id`/`UserName`** — these are two separate PostgreSQL databases (`eShopCatalog` and `eShopIdentity`). The relationship is enforced only by application code matching string values (the authenticated user's name/identity GUID, or an anonymous GUID for guest baskets). No FK, no cross-database constraint possible.
+2. **`BasketItems.CatalogItemId` → `Catalog.Id`** — no FK constraint defined in `BasketItemConfiguration.cs` or the migration. Deleting a `Catalog` row will NOT cascade or block, leaving an orphaned basket item referencing a non-existent product.
+3. **`OrderItems.ItemOrdered_CatalogItemId` → `Catalog.Id`** — intentionally a snapshot (owned value object `CatalogItemOrdered`), not a live FK. This is BY DESIGN to preserve historical order data if catalog items change/are removed (see hidden-business-rules.json).
+4. **`OrderItems.OrderId` is nullable** with `FK_OrderItems_Orders_OrderId` having `onDelete: NO ACTION` (default, not Cascade) — see data-quality-report.md for the operational implication.
+5. **`Buyer` / `PaymentMethod` entities** (ApplicationCore.Entities.BuyerAggregate) have NO corresponding table in either database — they are dead/shadow code. See redundancy-analysis.json.
+
+## Cross-Database Topology
+
+```
+┌─────────────────┐         ┌──────────────────┐
+│  eShopCatalog    │         │  eShopIdentity     │
+│  (CatalogContext)│         │ (AppIdentityDbCtx) │
+│                  │ string  │                    │
+│  Baskets.BuyerId │<-------match------>│ AspNetUsers.UserName/Id │
+│  Orders.BuyerId  │         │                    │
+└─────────────────┘         └──────────────────┘
+        ▲ both hosted on Host=localhost:5432, Username=postgres (shared PG instance, separate databases)
+```
+```
+===DA_FILE_END===
+
+===DA_FILE_START:data-source-inventory.json===
+```json
+{
+  "db_connection": "CODE-ONLY — psql blocked by sandbox approval, see schema-catalogue.json",
+  "data_sources": [
+    {
+      "name": "eShopCatalog",
+      "type": "PostgreSQL database",
+      "host": "localhost",
+      "port": 5432,
+      "username": "postgres",
+      "accessed_via": "CatalogContext (EF Core, Npgsql provider)",
+      "consumers": ["ApplicationCore.Services.BasketService", "ApplicationCore.Services.OrderService", "Infrastructure.Data.Queries.BasketQueryService", "Infrastructure.Data.EfRepository<T>", "Web/PublicApi catalog & order endpoints"],
+      "config_files": ["src/PublicApi/appsettings.json", "src/PublicApi/appsettings.Docker.json", "src/Web/appsettings.json", "src/Web/appsettings.Docker.json"],
+      "volume": "UNKNOWN — DB not connected. Command attempted: psql -h localhost -p 5432 -U postgres -d eShopCatalog -c \"\\dt\" (blocked by sandbox)"
+    },
+    {
+      "name": "eShopIdentity",
+      "type": "PostgreSQL database",
+      "host": "localhost",
+      "port": 5432,
+      "username": "postgres",
+      "accessed_via": "AppIdentityDbContext (EF Core, Npgsql provider, ASP.NET Core Identity)",
+      "consumers": ["Web/Areas/Identity (login/register/manage pages)", "Infrastructure.Identity.IdentityTokenClaimService (JWT issuance)", "PublicApi authentication"],
+      "config_files": ["src/PublicApi/appsettings.json", "src/PublicApi/appsettings.Docker.json", "src/Web/appsettings.json", "src/Web/appsettings.Docker.json"],
+      "volume": "UNKNOWN — DB not connected. Seed code (AppIdentityDbContextSeed.cs) creates exactly 2 user rows on first run (demouser@microsoft.com, admin@microsoft.com) and 1 role row (Administrators)."
+    },
+    {
+      "name": "In-memory cache (IMemoryCache)",
+      "type": "In-process memory cache (not a database)",
+      "host": "N/A — process memory, per-instance, not shared",
+      "port": "N/A",
+      "username": "N/A",
+      "accessed_via": "Web.Services.CachedCatalogViewModelService (decorator over CatalogViewModelService)",
+      "consumers": ["Web catalog index page (Pages/Index.cshtml.cs)"],
+      "config_files": ["src/Web/Extensions/CacheHelpers.cs (DefaultCacheDuration = 30s sliding expiration)"],
+      "volume": "N/A — ephemeral, max ~3 cache key families: brands list, types list, paged catalog items (per page/brand/type combination)",
+      "notes": "See storage-pattern-analysis.md for cache key strategy and TTL business-rule implications."
+    },
+    {
+      "name": "Local filesystem (wwwroot/images/products)",
+      "type": "File storage",
+      "host": "N/A — local disk of Web app instance",
+      "port": "N/A",
+      "username": "N/A",
+      "accessed_via": "CatalogItem.PictureUri / UriComposer (ApplicationCore.Services.UriComposer)",
+      "consumers": ["Catalog item images served by Web app"],
+      "config_files": ["src/ApplicationCore/CatalogSettings.cs (CatalogBaseUrl)"],
+      "volume": "UNKNOWN — not inspected (out of scope: not a database object)"
+    }
+  ],
+  "redundant_or_shadow_data_sources": [
+    {
+      "entity": "Buyer / PaymentMethod (BuyerAggregate)",
+      "type": "EF entity classes with NO backing table",
+      "notes": "Defined in ApplicationCore but never registered as a DbSet, never configured, never instantiated. See redundancy-analysis.json for full analysis."
+    }
+  ]
+}
+```
+===DA_FILE_END===
+
+===DA_FILE_START:data-flow-map.md===
+```markdown
+# Data Flow Map — eShopOnWeb
+
+Confidence: 0.85 (derived from ApplicationCore service classes, repositories, and endpoint handlers; no live tracing performed)
+
+## 1. Catalog Browsing Flow
+```
+User → Web (Pages/Index.cshtml.cs)
+     → CachedCatalogViewModelService (IMemoryCache, 30s sliding TTL)
+         → [cache miss] → CatalogViewModelService
+             → IRepository<CatalogItem> (EfRepository) → CatalogContext → eShopCatalog.Catalog (+ CatalogBrands, CatalogTypes via FK)
+     → returns CatalogIndexViewModel to view
+```
+
+## 2. Add to Basket Flow
+```
+User → Web/PublicApi basket endpoint
+     → BasketService.AddItemToBasket(username, catalogItemId, price, quantity)
+         → IRepository<Basket> (BasketWithItemsSpecification by BuyerId)
+             → CatalogContext → eShopCatalog.Baskets + BasketItems
+         → Basket.AddItem() (domain logic — merge quantity if item already in basket)
+         → IRepository<Basket>.UpdateAsync → eShopCatalog.BasketItems (UPSERT via EF change tracking)
+```
+
+## 3. Anonymous-to-Authenticated Basket Transfer (Login Flow)
+```
+User logs in (anonymousId cookie present)
+     → BasketService.TransferBasketAsync(anonymousId, userName)
+         → loads Basket[BuyerId=anonymousId] and Basket[BuyerId=userName] (or creates new)
+         → merges items from anonymous basket into user basket
+         → UPDATE eShopCatalog.Baskets/BasketItems (user basket)
+         → DELETE eShopCatalog.Baskets/BasketItems (anonymous basket, cascade via FK_BasketItems_Baskets_BasketId)
+```
+
+## 4. Checkout / Order Creation Flow
+```
+User → Web/Pages/Basket/Checkout.cshtml.cs ([Authorize])
+     → OrderService.CreateOrderAsync(basketId, shippingAddress)
+         → IRepository<Basket> (BasketWithItemsSpecification by basketId) → eShopCatalog.Baskets/BasketItems
+         → Guard: basket must not be empty (EmptyBasketOnCheckoutException)
+         → IRepository<CatalogItem> (CatalogItemsSpecification) → eShopCatalog.Catalog (fetch current product name/picture/price snapshot)
+         → builds CatalogItemOrdered (immutable snapshot of product at time of order) + OrderItem list
+         → new Order(BuyerId, ShipToAddress, items)
+         → IRepository<Order>.AddAsync → INSERT eShopCatalog.Orders + OrderItems
+```
+NOTE: the basket itself is NOT deleted as part of CreateOrderAsync (no DeleteAsync call observed in OrderService) — see hidden-business-rules.json.
+
+## 5. Authentication / Identity Flow
+```
+User → Web Identity pages (Areas/Identity) or PublicApi /authenticate
+     → AppIdentityDbContext → eShopIdentity.AspNetUsers / AspNetRoles / AspNetUserRoles
+     → IdentityTokenClaimService issues JWT (signed with AuthorizationConstants.JWT_SECRET_KEY)
+     → JWT claims (incl. role "Administrators" if assigned) used by [Authorize(Roles=...)] on PublicApi catalog admin endpoints
+```
+
+## 6. Basket Item Count Query (cross-cutting, used in nav header)
+```
+Web layout → IBasketQueryService.CountTotalBasketItems(username)
+     → CatalogContext.Baskets.Where(BuyerId == username).SelectMany(Items).Sum(Quantity)
+     → single SQL aggregate query against eShopCatalog.Baskets/BasketItems (server-side SUM, not in-memory)
+```
+
+## Cross-Database Coupling
+- `eShopCatalog.Baskets.BuyerId` and `eShopCatalog.Orders.BuyerId` are matched by application code against `eShopIdentity.AspNetUsers.UserName`/`Id` — there is NO database-level join; this is resolved entirely at the application layer using the authenticated principal's name/identity claim.
+```
+===DA_FILE_END===
+
+===DA_FILE_START:pii-inventory.json===
+```json
+{
+  "db_connection": "CODE-ONLY — DB not connected, see schema-catalogue.json",
+  "pii_fields": [
+    {
+      "database": "eShopIdentity",
+      "table": "AspNetUsers",
+      "column": "Email",
+      "classification": "PII — direct identifier",
+      "evidence": "EF Identity standard column, populated from registration form (email used as both UserName and Email per AppIdentityDbContextSeed.cs)"
+    },
+    {
+      "database": "eShopIdentity",
+      "table": "AspNetUsers",
+      "column": "NormalizedEmail",
+      "classification": "PII — direct identifier (derived)",
+      "evidence": "EF Identity standard column"
+    },
+    {
+      "database": "eShopIdentity",
+      "table": "AspNetUsers",
+      "column": "UserName / NormalizedUserName",
+      "classification": "PII — direct identifier (here it IS the email address)",
+      "evidence": "AppIdentityDbContextSeed.cs sets UserName = Email for both demo and admin accounts"
+    },
+    {
+      "database": "eShopIdentity",
+      "table": "AspNetUsers",
+      "column": "PhoneNumber",
+      "classification": "PII — direct identifier",
+      "evidence": "Standard ASP.NET Identity column, exposed via Web/Controllers/ManageController.cs"
+    },
+    {
+      "database": "eShopIdentity",
+      "table": "AspNetUsers",
+      "column": "PasswordHash",
+      "classification": "SENSITIVE CREDENTIAL (not PII but high-sensitivity) — hashed, not plaintext",
+      "evidence": "Standard ASP.NET Identity column, uses PBKDF2 hashing by default"
+    },
+    {
+      "database": "eShopIdentity",
+      "table": "AspNetUserTokens",
+      "column": "Value",
+      "classification": "SENSITIVE — may contain auth/external-login tokens",
+      "evidence": "Standard ASP.NET Identity token store"
+    },
+    {
+      "database": "eShopCatalog",
+      "table": "Orders",
+      "column": "ShipToAddress_Street, ShipToAddress_City, ShipToAddress_State, ShipToAddress_Country, ShipToAddress_ZipCode",
+      "classification": "PII — physical address (indirect identifier, combinable with BuyerId)",
+      "evidence": "OrderConfiguration.cs OwnsOne(Address) mapping; Address entity in OrderAggregate"
+    },
+    {
+      "database": "eShopCatalog",
+      "table": "Orders / Baskets",
+      "column": "BuyerId",
+      "classification": "PII — pseudonymous identifier linkable to AspNetUsers.UserName/Email in eShopIdentity",
+      "evidence": "Cross-database soft reference, see erd.md"
+    }
+  ],
+  "credential_exposure_findings": [
+    {
+      "severity": "HIGH",
+      "finding": "Plaintext PostgreSQL password 'Clarium123' for user 'postgres' committed in src/PublicApi/appsettings.json, src/PublicApi/appsettings.Docker.json, src/Web/appsettings.json, src/Web/appsettings.Docker.json",
+      "recommendation": "Move to user-secrets / environment variables / Azure Key Vault before any shared or production deployment. Not a PII issue but a credential-management defect — flagged here and in data-quality-report.md."
+    },
+    {
+      "severity": "MEDIUM",
+      "finding": "Hardcoded JWT signing secret and default password in src/ApplicationCore/Constants/AuthorizationConstants.cs (AUTH_KEY, JWT_SECRET_KEY = 'SecretKeyOfDoomThatMustBeAMinimumNumberOfBytes', DEFAULT_PASSWORD = 'Pass@word1'), with TODO comments acknowledging this is unsafe for production.",
+      "recommendation": "Already flagged by original authors via TODO comments — replace with environment-sourced secrets before production use."
+    }
+  ],
+  "buyer_aggregate_note": "The unused Buyer/PaymentMethod entities (BuyerAggregate) define PaymentMethod.CardId/Last4 fields which, if ever activated, would be PCI-scoped data. Currently dead code — see redundancy-analysis.json. Flagged here proactively for Agent 2."
+}
+```
+===DA_FILE_END===
+
+===DA_FILE_START:data-quality-report.md===
+```markdown
+# Data Quality Report — eShopOnWeb
+
+Confidence: 0.80 — based on code/migration analysis only. DB not connected (psql blocked by sandbox approval, command attempted: `psql -h localhost -p 5432 -U postgres -d eShopCatalog -c "\dt"`). All findings below are STATIC analysis findings; live data quality (nulls, duplicates, orphan rows) could not be verified.
+
+## Referential Integrity Issues
+
+| Issue | Table(s) | Severity | Detail |
+|---|---|---|---|
+| `OrderItems.OrderId` is nullable with `FK_OrderItems_Orders_OrderId` defaulting to `ReferentialAction.NoAction` (no `onDelete` specified, EF default) | OrderItems → Orders | HIGH | Deleting a parent `Order` row while `OrderItems` reference it will throw a FK-violation error at the database level (NO ACTION blocks the delete). Combined with the nullable FK, this suggests OrderItems can theoretically exist without an Order, which contradicts the domain model where `OrderItem` is only ever constructed inside `Order`'s constructor (`_orderItems` field). |
+| `BasketItems.CatalogItemId` has no DB-level FK to `Catalog.Id` | BasketItems → Catalog | MEDIUM | If a `CatalogItem` is deleted (cascades from CatalogBrand/CatalogType deletion via `ReferentialAction.Cascade`), any `BasketItems` referencing it become orphaned with no DB-level error or cascade — basket would silently reference a non-existent product. |
+| `Catalog.CatalogBrandId` / `Catalog.CatalogTypeId` use `ReferentialAction.Cascade` | Catalog → CatalogBrands / CatalogTypes | MEDIUM | Deleting a `CatalogBrand` or `CatalogType` silently cascades to delete ALL `Catalog` items of that brand/type — and transitively orphans their `BasketItems` (see above) and any in-flight `OrderItems` snapshots are unaffected (snapshot is independent, by design). This is a destructive cascade for what looks like reference/lookup data. |
+| `Baskets.BuyerId` / `Orders.BuyerId` have no FK at all (cross-database) | Baskets/Orders → AspNetUsers (different DB) | LOW (by necessity) | Cannot be enforced via FK across separate PostgreSQL databases. Application is the sole integrity guard — if a user is deleted from `eShopIdentity.AspNetUsers`, their baskets/orders in `eShopCatalog` become orphaned with no error or notification. |
+
+## Credential / Secret Exposure (flagged for security review, not pure DQ but discovered during extraction)
+
+| Finding | File(s) | Severity |
+|---|---|---|
+| Plaintext PostgreSQL credentials (`postgres` / `Clarium123`) in committed appsettings | src/PublicApi/appsettings*.json, src/Web/appsettings*.json | HIGH |
+| Hardcoded JWT secret / default password with TODO comments | src/ApplicationCore/Constants/AuthorizationConstants.cs | MEDIUM (acknowledged by original devs) |
+
+## Validation Rule Coverage (Guard Clauses found in domain)
+
+| Entity | Rule | Source |
+|---|---|---|
+| CatalogItem | Name and Description must not be null/empty; Price must be > 0 | CatalogItem.UpdateDetails (Guard.Against.NullOrEmpty / NegativeOrZero) |
+| CatalogItem | CatalogBrandId / CatalogTypeId must not be 0 | CatalogItem.UpdateBrand/UpdateType (Guard.Against.Zero) |
+| BasketItem | Quantity must be in range [0, int.MaxValue] (i.e., non-negative) | BasketItem.SetQuantity/AddQuantity (Guard.Against.OutOfRange) |
+| Order | BuyerId must not be null/empty | Order constructor (Guard.Against.NullOrEmpty) |
+| Order checkout | Basket must not be empty | OrderService.CreateOrderAsync (Guard.Against.EmptyBasketOnCheckout → EmptyBasketOnCheckoutException) |
+| CatalogItemOrdered | catalogItemId must be >= 1; productName/pictureUri must not be null/empty | CatalogItemOrdered constructor |
+
+## Field-Length Constraints (potential truncation risk)
+
+| Column | Max Length | Risk |
+|---|---|---|
+| Catalog.Name | 50 | Medium — long product names will fail insert (NOT truncate silently in Postgres `varchar(n)` — raises an error). Application-level validation should mirror this 50-char limit (not confirmed present). |
+| OrderItems.ItemOrdered_ProductName | 50 | Same as above — snapshot of Catalog.Name, inherits same risk |
+| Orders.ShipToAddress_Street | 180 | Low |
+| Orders.BuyerId / Baskets.BuyerId | 256 | Low — matches AspNetUsers.UserName/Email max length (256), consistent |
+
+## Live Data Findings
+UNKNOWN — DB not connected. No row counts, null-rate analysis, or duplicate checks could be performed. Re-run Phase 2 once `psql` access is approved or DB connectivity is otherwise available.
+```
+===DA_FILE_END===
+
+===DA_FILE_START:migration-complexity.json===
+```json
+{
+  "db_connection": "CODE-ONLY — DB not connected, see schema-catalogue.json",
+  "overall_complexity": "MEDIUM",
+  "summary": "Two small, well-normalized PostgreSQL databases (eShopCatalog: 6 tables + 3 sequences; eShopIdentity: 7 standard ASP.NET Identity tables). Schema is recent (single 'InitialPostgres' migration per context, dated 2026-05-26), suggesting this is a fresh Postgres port — likely migrated from a prior SQL Server schema (HiLo sequences and decimal(18,2)/numeric(18,2) typing are classic SQL Server EF Core conventions retained after the port).",
+  "factors": [
+    {
+      "factor": "Cross-database soft references (BuyerId)",
+      "complexity_impact": "MEDIUM",
+      "detail": "Any migration to a single consolidated database, or to a different identity provider, requires re-establishing the BuyerId linkage convention (string match on UserName/Identity GUID) and deciding whether to formalize it as a real FK."
+    },
+    {
+      "factor": "HiLo sequences (catalog_hilo, catalog_brand_hilo, catalog_type_hilo)",
+      "complexity_impact": "MEDIUM",
+      "detail": "HiLo key generation is provider-specific EF behavior. Migrating to a different database engine (e.g., SQL Server, MySQL) or ORM requires re-creating equivalent sequence objects or switching to identity/serial columns and re-numbering existing data carefully to avoid collisions with already-issued HiLo blocks."
+    },
+    {
+      "factor": "Owned-entity (value object) mappings — Address, CatalogItemOrdered",
+      "complexity_impact": "LOW-MEDIUM",
+      "detail": "Address and CatalogItemOrdered are flattened into parent table columns (ShipToAddress_*, ItemOrdered_*) via EF OwnsOne. Any migration tooling that doesn't understand EF owned-type column-prefix conventions will treat these as plain columns — generally fine, but loses the semantic grouping unless documented (done here in conceptual-data-model.md)."
+    },
+    {
+      "factor": "Cascade deletes on reference data (CatalogBrands/CatalogTypes → Catalog)",
+      "complexity_impact": "MEDIUM",
+      "detail": "Cascade-on-delete from brand/type to catalog items is a destructive default that must be carefully reviewed before migrating to a stricter target schema (e.g., one requiring RESTRICT on reference data) — see data-quality-report.md."
+    },
+    {
+      "factor": "OrderItems.OrderId nullable + NO ACTION FK",
+      "complexity_impact": "LOW",
+      "detail": "Schema oddity (nullable FK column with no-action delete) should be resolved (made non-nullable, or cascade) as part of any schema cleanup during migration."
+    },
+    {
+      "factor": "Unused Buyer/PaymentMethod aggregate",
+      "complexity_impact": "LOW",
+      "detail": "No migration impact — these entities have no tables. Should be excluded from any migration scope, or removed from code if confirmed permanently unused (decision for Agent 2 / stakeholders)."
+    },
+    {
+      "factor": "ASP.NET Core Identity schema (eShopIdentity)",
+      "complexity_impact": "LOW",
+      "detail": "Standard, well-documented schema. Low risk if migrating to another Identity-compatible store; HIGH risk/rework if migrating away from ASP.NET Identity entirely (auth flow, JWT issuance, role claims all depend on this shape)."
+    },
+    {
+      "factor": "Plaintext credentials in config",
+      "complexity_impact": "LOW (migration) / HIGH (security)",
+      "detail": "Not a schema migration blocker, but connection strings must be re-issued/rotated for any new environment — tracked here so it isn't lost."
+    }
+  ],
+  "estimated_effort": "Small-to-medium effort for a like-for-like Postgres-to-Postgres or Postgres-to-another-RDBMS migration (2 small databases, ~13 tables total, no stored procedures/triggers/views). Effort increases materially if (a) BuyerId cross-database soft references must become enforced FKs, (b) HiLo sequences must be replaced, or (c) cascade-delete behavior on Catalog reference data must be redesigned."
+}
+```
+===DA_FILE_END===
+
+===DA_FILE_START:hidden-business-rules.json===
+```json
+{
+  "rules": [
+    {
+      "rule": "An order item's product name, picture URI, and price are permanently snapshotted at the moment of checkout via the CatalogItemOrdered value object — they do NOT update if the underlying CatalogItem is later changed or deleted.",
+      "source": "src/ApplicationCore/Entities/OrderAggregate/CatalogItemOrdered.cs (XML doc: 'If catalog item details change, details of the item that was part of a completed order should not change.'), used in OrderService.CreateOrderAsync",
+      "confidence": 1.0,
+      "implication": "Order history is immutable and audit-safe even if products are discontinued/repriced — but also means OrderItems.ItemOrdered_CatalogItemId can legitimately point to a deleted Catalog row (this is correct behavior, not a bug)."
+    },
+    {
+      "rule": "A basket can only contain ONE line per distinct CatalogItemId — adding the same item again increments the existing line's quantity instead of creating a duplicate row.",
+      "source": "src/ApplicationCore/Entities/BasketAggregate/Basket.cs AddItem() — checks Items.Any(i => i.CatalogItemId == catalogItemId) before adding new vs. AddQuantity",
+      "confidence": 1.0,
+      "implication": "BasketItems table will never have two rows with the same (BasketId, CatalogItemId) pair under normal application flow — a useful uniqueness assumption for data quality checks, though not enforced by a DB constraint."
+    },
+    {
+      "rule": "Lines with Quantity == 0 are removed from a basket as part of the SetQuantities operation (used by the basket update/checkout UI).",
+      "source": "src/ApplicationCore/Services/BasketService.cs SetQuantities() → basket.RemoveEmptyItems()",
+      "confidence": 1.0,
+      "implication": "BasketItems with Quantity = 0 should not persist after a SetQuantities call — any such rows found in the live DB indicate either a different code path created them or a data quality issue."
+    },
+    {
+      "rule": "On login, an anonymous user's basket is merged into their authenticated basket, and the anonymous basket is then deleted.",
+      "source": "src/ApplicationCore/Services/BasketService.cs TransferBasketAsync()",
+      "confidence": 1.0,
+      "implication": "A 'BuyerId' that looks like a GUID (rather than an email/username) in eShopCatalog.Baskets is very likely a transient anonymous-session basket awaiting transfer or abandonment — useful for distinguishing real customer baskets from anonymous ones in analytics."
+    },
+    {
+      "rule": "Checkout (CreateOrderAsync) does NOT delete or empty the source basket after creating the order.",
+      "source": "src/ApplicationCore/Services/OrderService.cs CreateOrderAsync() — no call to _basketRepository.DeleteAsync or basket.RemoveEmptyItems after order creation",
+      "confidence": 0.85,
+      "implication": "⚠️ LOW CONFIDENCE on whether this is intentional or a gap — after checkout, the basket row may persist with its items still present, potentially allowing a user to 're-checkout' the same items. Agent 2 should verify against UI flow (Checkout.cshtml / Success.cshtml) to confirm whether basket clearing happens elsewhere (e.g., a new basket is simply created on next visit using a fresh anonymous id, leaving the old one as historical residue)."
+    },
+    {
+      "rule": "Catalog item images are versioned/cache-busted via a query string ticks parameter when updated.",
+      "source": "src/ApplicationCore/Entities/CatalogItem.cs UpdatePictureUri() — appends `?{new DateTime().Ticks}`",
+      "confidence": 0.7,
+      "implication": "⚠️ LOW CONFIDENCE — `new DateTime().Ticks` always evaluates to 0 (DateTime.MinValue.Ticks), since `new DateTime()` is the default/uninitialized struct, not `DateTime.Now`. This looks like a bug: the cache-busting query string is always `?0` and never changes. Likely should be `DateTime.UtcNow.Ticks`. Flagged for Agent 2 / dev team — does not affect data architecture directly but affects PictureUri values stored in Catalog.PictureUri."
+    },
+    {
+      "rule": "Catalog item listing in the Web UI is cached for 30 seconds (sliding expiration) per (page, brand filter, type filter) combination, plus separate cached lists for all brands and all types.",
+      "source": "src/Web/Services/CachedCatalogViewModelService.cs + src/Web/Extensions/CacheHelpers.cs (DefaultCacheDuration = TimeSpan.FromSeconds(30))",
+      "confidence": 1.0,
+      "implication": "Catalog changes (new product, price update, brand/type rename) may take up to 30 seconds to appear in the storefront UI. This is a business-visible eventual-consistency window. See storage-pattern-analysis.md."
+    },
+    {
+      "rule": "Only users in the 'Administrators' role may create, update, or delete catalog items (via PublicApi) or access the admin catalog management pages (Web).",
+      "source": "[Authorize(Roles = Roles.ADMINISTRATORS)] on CreateCatalogItemEndpoint, UpdateCatalogItemEndpoint, DeleteCatalogItemEndpoint, Pages/Admin/Index.cshtml.cs, Pages/Admin/EditCatalogItem.cshtml.cs",
+      "confidence": 1.0,
+      "implication": "There is exactly one privileged role in the system. See access-control-matrix.md."
+    },
+    {
+      "rule": "A new database is seeded with exactly one admin account (admin@microsoft.com) and one demo account (demouser@microsoft.com); UserName and Email are always identical for both.",
+      "source": "src/Infrastructure/Identity/AppIdentityDbContextSeed.cs",
+      "confidence": 1.0,
+      "implication": "Any AspNetUsers row where UserName != Email indicates a user created through a different flow than the documented seed (e.g., external login provider) — useful data-quality signal."
+    },
+    {
+      "rule": "Pagination page size for the catalog is fixed at 10 items per page application-wide.",
+      "source": "src/Web/Constants.cs ITEMS_PER_PAGE = 10",
+      "confidence": 1.0,
+      "implication": "Used directly in cache-key generation (CacheHelpers.GenerateCatalogItemCacheKey) — changing this constant invalidates all existing cache key naming assumptions but has no DB schema impact."
+    }
+  ]
+}
+```
+===DA_FILE_END===
+
+===DA_FILE_START:storage-pattern-analysis.md===
+```markdown
+# Storage Pattern Analysis — eShopOnWeb
+
+Confidence: 0.85
+
+## Relational Storage (Primary)
+- **eShopCatalog** (PostgreSQL): product catalog, baskets, and orders. Accessed exclusively through EF Core (`CatalogContext`) via the generic `EfRepository<T> : IRepository<T>` (Specification pattern, `Ardalis.Specification`).
+- **eShopIdentity** (PostgreSQL): ASP.NET Core Identity store (`AppIdentityDbContext`). Two physically separate databases on the same PostgreSQL instance (`Host=localhost;Port=5432`).
+
+## Caching Layer
+- **Mechanism**: `Microsoft.Extensions.Caching.Memory.IMemoryCache` (in-process, single-instance — NOT distributed/Redis).
+- **Implementation**: `src/Web/Services/CachedCatalogViewModelService.cs` — decorates `CatalogViewModelService` using the decorator pattern.
+- **Cached items**:
+  - Brands list (`CacheHelpers.GenerateBrandsCacheKey()`)
+  - Catalog types list (`CacheHelpers.GenerateTypesCacheKey()`)
+  - Paginated catalog item lists (`CacheHelpers.GenerateCatalogItemCacheKey(pageIndex, ITEMS_PER_PAGE=10, brandId, typeId)` — one cache entry per unique combination)
+- **TTL**: `CacheHelpers.DefaultCacheDuration = TimeSpan.FromSeconds(30)`, sliding expiration (each access resets the 30s window).
+- **Business-rule implication**: Up to a 30-second staleness window for catalog browsing after any admin edit (create/update/delete catalog item, brand, or type). No cache invalidation on write was found in the admin catalog endpoints — staleness relies entirely on TTL expiry. ⚠️ LOW CONFIDENCE on whether explicit invalidation exists elsewhere — not found in the files read.
+- **Scalability note**: Because this is `IMemoryCache` (per-instance), if the Web app is scaled to multiple instances, each instance maintains its own independent 30-second cache — cache state is not shared/synchronized.
+- **A second similarly-named cache exists in BlazorAdmin** (`CachedCatalogItemServiceDecorator`, `CachedCatalogLookupDataServiceDecorator`, `CacheEntry` in `src/BlazorAdmin/Services/`) — same decorator pattern applied to the Blazor admin SPA's HTTP client calls to PublicApi. Not read in detail this pass; flagged for Agent 2 follow-up if BlazorAdmin caching TTLs differ from the Web app's 30s.
+
+## File/Blob Storage
+- Product images referenced via `CatalogItem.PictureUri`, composed into full URLs by `UriComposer` using `CatalogSettings.CatalogBaseUrl`. Images appear to be served as static files from `wwwroot/images/products` in the Web project (not independently verified this pass — no dedicated blob store config found).
+
+## Key/Sequence Generation
+- HiLo sequence generators (`catalog_hilo`, `catalog_brand_hilo`, `catalog_type_hilo`, increment 10) for `Catalog`, `CatalogBrands`, `CatalogTypes` primary keys — client-side batched ID allocation, reduces round trips but means ID gaps are normal/expected (not a data quality issue).
+- `Baskets`, `Orders`, `BasketItems`, `OrderItems`, and all ASP.NET Identity claim/log tables use standard PostgreSQL identity (serial-like) columns (`NpgsqlValueGenerationStrategy.IdentityByDefaultColumn`).
+
+## No Other Storage Patterns Found
+- No NoSQL/document stores, no message queues, no Redis, no blob storage SDKs, no search indexes detected in the scanned source.
+```
+===DA_FILE_END===
+
+===DA_FILE_START:redundancy-analysis.json===
+```json
+{
+  "canonical_vs_shadow_entities": [
+    {
+      "concept": "Customer / User identity",
+      "representations": [
+        {
+          "name": "AspNetUsers (ApplicationUser : IdentityUser)",
+          "location": "src/Infrastructure/Identity/ApplicationUser.cs, eShopIdentity DB",
+          "status": "CANONICAL — source of truth",
+          "evidence": "Has a real table (AspNetUsers), is registered with DI/EF (AppIdentityDbContext), is actively constructed and queried throughout authentication, registration, and admin seeding (AppIdentityDbContextSeed.cs). All login/JWT flows reference it."
+        },
+        {
+          "name": "Buyer (BuyerAggregate)",
+          "location": "src/ApplicationCore/Entities/BuyerAggregate/Buyer.cs",
+          "status": "SHADOW / DEAD — no backing table, never instantiated outside its own file",
+          "evidence": "Implements IAggregateRoot (suggesting it was meant to be an EF aggregate root), but: (1) not registered as a DbSet in CatalogContext, (2) no IEntityTypeConfiguration<Buyer> exists in src/Infrastructure/Data/Config/, (3) no migration creates a 'Buyers' table, (4) `grep -r \"Buyer\\b\"` across src/ matches only this file's own definition and PaymentMethod's reference to it. Constructor takes an `identity` string (likely intended to map to AspNetUsers.Id/IdentityGuid) but nothing ever calls `new Buyer(...)`."
+        },
+        {
+          "name": "BuyerId (string property on Basket and Order)",
+          "location": "src/ApplicationCore/Entities/BasketAggregate/Basket.cs, src/ApplicationCore/Entities/OrderAggregate/Order.cs",
+          "status": "ACTIVE SHADOW REFERENCE — the de-facto link to identity, but loosely typed",
+          "evidence": "Every Basket and Order row stores the buyer as a free-text `varchar(256)` (BuyerId), matched at the application layer against AspNetUsers.UserName (or an anonymous GUID). This is the ACTUAL mechanism connecting baskets/orders to users — the unused Buyer aggregate appears to have been an earlier/abandoned attempt at a typed buyer reference."
+        }
+      ],
+      "recommendation": "Treat AspNetUsers as canonical for identity. Treat Basket.BuyerId/Order.BuyerId (string) as the canonical (if loosely-typed) link mechanism currently in production use. The Buyer/PaymentMethod aggregate is dead code — confirm with stakeholders whether it represents planned-but-unimplemented functionality (e.g., saved payment methods) before deleting, since PaymentMethod.CardId/Last4 hints at an intended 'saved cards' feature that was never wired up."
+    },
+    {
+      "concept": "Product / Catalog Item",
+      "representations": [
+        {
+          "name": "CatalogItem (Catalog table)",
+          "location": "src/ApplicationCore/Entities/CatalogItem.cs, eShopCatalog.Catalog",
+          "status": "CANONICAL — live, mutable product record",
+          "evidence": "Registered DbSet, has EF configuration (CatalogItemConfiguration.cs), actively queried/updated by admin endpoints and catalog browsing."
+        },
+        {
+          "name": "CatalogItemOrdered (owned value object on OrderItem)",
+          "location": "src/ApplicationCore/Entities/OrderAggregate/CatalogItemOrdered.cs, eShopCatalog.OrderItems.ItemOrdered_*",
+          "status": "INTENTIONAL DUPLICATE / SNAPSHOT — not a redundancy issue",
+          "evidence": "XML doc explicitly states this is a point-in-time snapshot for order-history immutability (see hidden-business-rules.json). This is a deliberate denormalization, not an accidental shadow entity."
+        }
+      ],
+      "recommendation": "No action — the duplication between Catalog and OrderItems.ItemOrdered_* is a correct, documented denormalization for audit/history purposes."
+    }
+  ],
+  "other_redundancy_observations": [
+    {
+      "observation": "PaymentMethod entity (BuyerAggregate) has no table, no configuration, and is only ever referenced as a collection on the unused Buyer entity.",
+      "status": "DEAD CODE",
+      "recommendation": "Bundle with Buyer aggregate decision above."
+    }
+  ]
+}
+```
+===DA_FILE_END===
+
+===DA_FILE_START:data-dictionary.md===
+```markdown
+# Data Dictionary — eShopOnWeb
+
+Confidence: 0.85 — derived from EF entity classes, EF configuration classes, and migration files. Live DB not connected.
+
+## Database: eShopCatalog
+
+### Table: Catalog (entity: CatalogItem)
+| Column | Type | Nullable | Constraints | Business Meaning |
+|---|---|---|---|---|
+| Id | integer | No | PK, HiLo sequence `catalog_hilo` | Unique product identifier |
+| Name | varchar(50) | No | — | Product display name. Must be non-empty (Guard.Against.NullOrEmpty in UpdateDetails) |
+| Description | text | No | — | Product description text. Must be non-empty |
+| Price | numeric(18,2) | No | Must be > 0 (Guard.Against.NegativeOrZero) | Current selling price of the product |
+| PictureUri | text | Yes | — | Relative path to product image, set via UpdatePictureUri; empty string if no image |
+| CatalogTypeId | integer | No | FK → CatalogTypes.Id, ON DELETE CASCADE | Product category/type (e.g., "Mug", "T-Shirt") |
+| CatalogBrandId | integer | No | FK → CatalogBrands.Id, ON DELETE CASCADE | Product brand (e.g., ".NET", "Visual Studio") |
+
+### Table: CatalogBrands (entity: CatalogBrand)
+| Column | Type | Nullable | Constraints | Business Meaning |
+|---|---|---|---|---|
+| Id | integer | No | PK, HiLo sequence `catalog_brand_hilo` | Unique brand identifier |
+| Brand | varchar(100) | No | — | Brand name (reference/lookup data) |
+
+### Table: CatalogTypes (entity: CatalogType)
+| Column | Type | Nullable | Constraints | Business Meaning |
+|---|---|---|---|---|
+| Id | integer | No | PK, HiLo sequence `catalog_type_hilo` | Unique product-type identifier |
+| Type | varchar(100) | No | — | Type/category name (reference/lookup data) |
+
+### Table: Baskets (entity: Basket)
+| Column | Type | Nullable | Constraints | Business Meaning |
+|---|---|---|---|---|
+| Id | integer | No | PK, identity | Unique basket identifier |
+| BuyerId | varchar(256) | No | Soft ref → eShopIdentity.AspNetUsers.UserName, or anonymous session GUID | Identifies whose basket this is — either an authenticated user's username/email or an anonymous visitor's session GUID (see hidden-business-rules.json) |
+
+### Table: BasketItems (entity: BasketItem)
+| Column | Type | Nullable | Constraints | Business Meaning |
+|---|---|---|---|---|
+| Id | integer | No | PK, identity | Unique basket-line identifier |
+| UnitPrice | numeric(18,2) | No | — | Price of the item AT THE TIME it was added to the basket (snapshot — may differ from current Catalog.Price) |
+| Quantity | integer | No | >= 0 (Guard.Against.OutOfRange) | Number of units of this product in the basket. Rows with Quantity=0 are removed during SetQuantities |
+| CatalogItemId | integer | No | Soft ref → Catalog.Id (NO DB FK — see data-quality-report.md) | Which product this basket line refers to |
+| BasketId | integer | No | FK → Baskets.Id, ON DELETE CASCADE; indexed (IX_BasketItems_BasketId) | Parent basket |
+
+### Table: Orders (entity: Order)
+| Column | Type | Nullable | Constraints | Business Meaning |
+|---|---|---|---|---|
+| Id | integer | No | PK, identity | Unique order identifier |
+| BuyerId | varchar(256) | No | Non-empty (Guard.Against.NullOrEmpty), soft ref → eShopIdentity.AspNetUsers.UserName | Customer who placed the order |
+| OrderDate | timestamptz | No | Defaults to DateTimeOffset.Now at construction (app-side, not DB default) | Date/time the order was placed |
+| ShipToAddress_Street | varchar(180) | No | Part of owned Address value object | Shipping street address |
+| ShipToAddress_City | varchar(100) | No | Part of owned Address value object | Shipping city |
+| ShipToAddress_State | varchar(60) | No | Part of owned Address value object | Shipping state/province |
+| ShipToAddress_Country | varchar(90) | No | Part of owned Address value object | Shipping country |
+| ShipToAddress_ZipCode | varchar(18) | No | Part of owned Address value object | Shipping postal code |
+
+### Table: OrderItems (entity: OrderItem)
+| Column | Type | Nullable | Constraints | Business Meaning |
+|---|---|---|---|---|
+| Id | integer | No | PK, identity | Unique order-line identifier |
+| ItemOrdered_CatalogItemId | integer | No | Snapshot of Catalog.Id at order time (no live FK, by design) | Which product was ordered (immutable reference) |
+| ItemOrdered_ProductName | varchar(50) | No | Snapshot of Catalog.Name at order time | Product name as it appeared when ordered (won't change if product is later renamed) |
+| ItemOrdered_PictureUri | text | No | Snapshot of composed picture URI at order time | Product image URL as it appeared when ordered |
+| UnitPrice | numeric(18,2) | No | — | Price actually charged per unit at checkout |
+| Units | integer | No | — | Quantity of this product in the order |
+| OrderId | integer | Yes | FK → Orders.Id, ON DELETE NO ACTION; indexed (IX_OrderItems_OrderId) | Parent order. ⚠️ Nullable despite OrderItems only ever being created inside Order's constructor — see data-quality-report.md |
+
+## Database: eShopIdentity (ASP.NET Core Identity — standard schema)
+
+### Table: AspNetUsers (entity: ApplicationUser : IdentityUser)
+| Column | Type | Nullable | Constraints | Business Meaning |
+|---|---|---|---|---|
+| Id | text | No | PK | Unique user identifier (GUID string) |
+| UserName / NormalizedUserName | varchar(256) | Yes | Unique index (UserNameIndex) | Login username — set equal to Email by seed/registration convention |
+| Email / NormalizedEmail | varchar(256) | Yes | Index (EmailIndex), PII | User's email address |
+| EmailConfirmed | boolean | No | — | Whether the email has been verified |
+| PasswordHash | text | Yes | Sensitive (hashed) | Hashed credential |
+| SecurityStamp / ConcurrencyStamp | text | Yes | — | Identity framework internals (invalidate tokens on credential change) |
+| PhoneNumber / PhoneNumberConfirmed | text/boolean | Yes/No | PII | Optional phone number for 2FA |
+| TwoFactorEnabled | boolean | No | — | Whether 2FA is enabled |
+| LockoutEnd / LockoutEnabled / AccessFailedCount | timestamptz/boolean/int | varies | — | Account lockout policy state |
+
+### Table: AspNetRoles (entity: IdentityRole)
+| Column | Type | Nullable | Constraints | Business Meaning |
+|---|---|---|---|---|
+| Id | text | No | PK | Unique role identifier |
+| Name / NormalizedName | varchar(256) | Yes | Unique index (RoleNameIndex) | Role name — only "Administrators" is seeded |
+| ConcurrencyStamp | text | Yes | — | Identity framework internals |
+
+### Tables: AspNetRoleClaims, AspNetUserClaims, AspNetUserLogins, AspNetUserRoles, AspNetUserTokens
+Standard ASP.NET Core Identity join/claims tables — store role-to-user mappings, custom claims, external login provider links, and 2FA/refresh tokens. No application-specific customization found (AppIdentityDbContext.OnModelCreating contains no overrides).
+
+## Entities With No Table (excluded from above — see redundancy-analysis.json)
+- `Buyer`, `PaymentMethod` (ApplicationCore.Entities.BuyerAggregate) — dead/shadow code, no schema presence.
+```
+===DA_FILE_END===
+
+===DA_FILE_START:conceptual-data-model.md===
+```markdown
+# Conceptual Data Model — eShopOnWeb
+
+Confidence: 0.85 — business-language only, no table names, types, or FK syntax (per output requirements).
+
+## Core Business Concepts
+
+**Product**
+A item that can be purchased, identified by a name, description, price, and picture. Every product belongs to one Brand and one Type (category).
+
+**Brand**
+A manufacturer or label that products are associated with (e.g., ".NET", "Visual Studio"). Reference data maintained by administrators.
+
+**Type**
+A category that products are grouped into (e.g., "Mug", "T-Shirt", "USB Memory Stick"). Reference data maintained by administrators.
+
+**Shopping Basket**
+A temporary collection of products and quantities a person intends to purchase, owned by either an anonymous visitor or a signed-in customer. A basket holds at most one line per distinct product — adding the same product again increases its quantity rather than creating a duplicate line. When a visitor signs in, their anonymous basket is merged into their personal basket and then discarded.
+
+**Basket Line**
+A single product-and-quantity entry within a basket, recorded with the price at the time it was added.
+
+**Order**
+A confirmed purchase made by a customer, capturing who bought it, when, and where it should be shipped. An order is made up of one or more Order Lines.
+
+**Order Line**
+A single product purchased as part of an order. To preserve historical accuracy, an order line keeps a permanent snapshot of the product's name, picture, and price exactly as they were at the moment of purchase — even if the product is later changed, repriced, or removed from the catalog.
+
+**Shipping Address**
+The destination address for an order, consisting of street, city, state/province, country, and postal code. Always recorded as part of the order itself (not a reusable address book entry).
+
+**Customer / User**
+A person who can sign in to the storefront, identified by an email address. A customer may place orders and maintain a basket. Administrators are customers with elevated permissions to manage the product catalog.
+
+**Administrator**
+A customer granted the "Administrators" role, with permission to create, edit, and remove products, brands, and types.
+
+## Relationships (business language)
+
+- A **Product** belongs to exactly one **Brand** and one **Type**.
+- A **Shopping Basket** belongs to one person (anonymous or signed-in) and contains zero or more **Basket Lines**.
+- A **Basket Line** refers to one **Product** and records a quantity and the price at the time it was added.
+- An **Order** belongs to one **Customer**, has one **Shipping Address**, and contains one or more **Order Lines**.
+- An **Order Line** is a permanent record of a product as it existed at the time of purchase — it does not change if the original Product later changes.
+- A **Customer** may be assigned the **Administrator** role, granting catalog-management permissions.
+
+## Concepts Referenced But Not Currently Implemented
+
+- **Saved Payment Method**: The codebase contains the seed of a concept for customers to have saved payment details (an alias, a card reference, and the last 4 digits of a card number), but this concept is not currently connected to any customer, basket, or order — it appears to be planned-but-unbuilt functionality. See redundancy-analysis.json.
+```
+===DA_FILE_END===
+
+===DA_FILE_START:access-control-matrix.md===
+```markdown
+# Access Control Matrix — eShopOnWeb
+
+Confidence: 0.9 — derived from `[Authorize]` attributes found across Web and PublicApi projects. DB role-grant data unavailable (DB not connected).
+
+## Roles Identified
+| Role | Source | Notes |
+|---|---|---|
+| **Administrators** | `BlazorShared.Authorization.Constants.Roles.ADMINISTRATORS` (= "Administrators") | Only application-defined role. Seeded for one user: `admin@microsoft.com` (AppIdentityDbContextSeed.cs) |
+| **Authenticated (any signed-in user)** | `[Authorize]` with no `Roles=` | Any user in `AspNetUsers` who has logged in |
+| **Anonymous** | (no attribute) | Unauthenticated visitors |
+
+## Resource Access Matrix
+
+| Resource / Endpoint | Anonymous | Authenticated User | Administrators |
+|---|:---:|:---:|:---:|
+| Catalog browsing (Web `Pages/Index`, public catalog API GET endpoints) | ✅ | ✅ | ✅ |
+| Shopping basket — add/view/update items | ✅ (anonymous basket) | ✅ | ✅ |
+| Checkout — `Pages/Basket/Checkout.cshtml.cs` | ❌ (`[Authorize]`) | ✅ | ✅ |
+| Order success page — `Pages/Basket/Success.cshtml.cs` | ❌ (`[Authorize]`) | ✅ | ✅ |
+| Order management — `Controllers/OrderController.cs` | ❌ (`[Authorize]`) | ✅ | ✅ |
+| Account management — `Controllers/ManageController.cs` | ❌ (`[Authorize]`) | ✅ (own account only) | ✅ |
+| `Controllers/UserController.cs` actions (2 methods) | ❌ (`[Authorize]`) | ✅ | ✅ |
+| Admin catalog dashboard — `Pages/Admin/Index.cshtml.cs` | ❌ | ❌ | ✅ (`[Authorize(Roles=Administrators)]`) |
+| Admin catalog item edit — `Pages/Admin/EditCatalogItem.cshtml.cs` | ❌ | ❌ | ✅ (`[Authorize(Roles=Administrators)]`) |
+| PublicApi: Create catalog item (`CreateCatalogItemEndpoint`) | ❌ | ❌ | ✅ (`[Authorize(Roles=Administrators, AuthenticationSchemes=JwtBearer)]`) |
+| PublicApi: Update catalog item (`UpdateCatalogItemEndpoint`) | ❌ | ❌ | ✅ (`[Authorize(Roles=Administrators, AuthenticationSchemes=JwtBearer)]`) |
+| PublicApi: Delete catalog item (`DeleteCatalogItemEndpoint`) | ❌ | ❌ | ✅ (`[Authorize(Roles=Administrators, AuthenticationSchemes=JwtBearer)]`) |
+
+## Authentication Mechanisms
+- **Web**: ASP.NET Core Identity cookie authentication (eShopIdentity DB).
+- **PublicApi**: JWT Bearer tokens (`AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme`), issued by `IdentityTokenClaimService`, signed with `AuthorizationConstants.JWT_SECRET_KEY` (⚠️ hardcoded secret, see data-quality-report.md / pii-inventory.json).
+
+## Seed Accounts (Default Credentials — for reference, all environments share this seed unless changed)
+| Account | Role | Source |
+|---|---|---|
+| demouser@microsoft.com | (none — standard authenticated user) | AppIdentityDbContextSeed.cs |
+| admin@microsoft.com | Administrators | AppIdentityDbContextSeed.cs |
+
+⚠️ Both seeded accounts use `AuthorizationConstants.DEFAULT_PASSWORD = "Pass@word1"` per the constants file's TODO comment ("Don't use this in production"). This is a known/acknowledged issue in the original codebase, surfaced here for completeness.
+
+## Database-Level Access Control
+UNKNOWN — DB not connected (psql blocked by sandbox approval). Could not enumerate PostgreSQL roles/grants for `eShopCatalog` or `eShopIdentity`. Both connection strings use a single `postgres` superuser account for both databases — this means the application has unrestricted DB-level privileges (no least-privilege DB role separation observed in config).
+```
+===DA_FILE_END===
+
+## 📋 DA Agent 1 — Complete
+
+```
+Language(s):        C# (.NET 8)
+Framework(s):       ASP.NET Core (Web - Razor Pages/MVC, PublicApi - minimal APIs), Blazor WebAssembly (BlazorAdmin), EF Core 8 (Npgsql provider)
+Database(s):        PostgreSQL — eShopCatalog (localhost:5432), eShopIdentity (localhost:5432)
+DB connection:      CODE-ONLY — psql commands blocked by sandbox/permission approval (command attempted: psql -h localhost -p 5432 -U postgres -d eShopCatalog -c "\dt")
+Files scanned:      ~25 (entities, EF configurations, migrations, contexts, services, appsettings, authorization attributes)
+Domains found:      3 — Catalog (products/brands/types), Ordering (baskets/orders), Identity (ASP.NET Core Identity/auth)
+
+Outputs written:
+  da-outputs/schema-catalogue.json         ✅
+  da-outputs/erd.md                        ✅
+  da-outputs/data-source-inventory.json    ✅
+  da-outputs/data-flow-map.md              ✅
+  da-outputs/pii-inventory.json            ✅
+  da-outputs/data-quality-report.md        ✅
+  da-outputs/migration-complexity.json     ✅
+  da-outputs/hidden-business-rules.json    ✅
+  da-outputs/storage-pattern-analysis.md   ✅
+  da-outputs/redundancy-analysis.json      ✅
+  da-outputs/data-dictionary.md            ✅
+  da-outputs/conceptual-data-model.md      ✅
+  da-outputs/access-control-matrix.md      ✅
+
+⚠️ Validation Queue:
+  - All "row_count"/"volume" fields are UNKNOWN (DB not connected) — re-run Phase 2 once psql access is approved.
+  - hidden-business-rules.json: "basket not cleared after checkout" and "DateTime().Ticks always 0 in UpdatePictureUri" flagged LOW CONFIDENCE — verify against UI flow / dev team intent.
+  - storage-pattern-analysis.md: BlazorAdmin caching decorators not read in detail — confirm TTLs match Web's 30s if relevant.
+  - redundancy-analysis.json: Buyer/PaymentMethod aggregate confirmed dead code — confirm with stakeholders before deletion (may represent unbuilt "saved payment method" feature).
+
+🤝 Handoff to DA Agent 2:
+DB connection could not be established (sandbox blocks all psql/shell DB commands) — all findings are code/migration-derived with 0.80-0.90 confidence; live row counts, null-rates, and duplicate checks are outstanding. Two PostgreSQL databases on one instance (eShopCatalog: 6 tables/3 sequences; eShopIdentity: 7 standard ASP.NET Identity tables) linked only by an unenforced string match on BuyerId/UserName. Key gaps for Agent 2: (1) verify whether baskets are cleared post-checkout, (2) decide disposition of the dead Buyer/PaymentMethod aggregate (possible unbuilt "saved cards" feature), (3) review the cascade-delete chain from CatalogBrands/CatalogTypes → Catalog → orphaned BasketItems, (4) flag the plaintext DB credentials and hardcoded JWT secret for the security/credential-management workstream, (5) confirm the OrderItems.OrderId nullable+NoAction FK design is intentional.
+
+Ready for DA Agent 2 → run DA_REVIEW_PROMPT.md
+```

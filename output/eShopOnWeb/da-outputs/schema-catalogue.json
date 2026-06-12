@@ -1,0 +1,265 @@
+```json
+{
+  "db_connection": "CODE-ONLY — psql commands blocked by sandbox/permission settings (every invocation of `psql -h localhost -p 5432 -U postgres ...` returned 'This command requires approval' before execution). Connection strings found in src/PublicApi/appsettings.json and src/Web/appsettings.json point to Host=localhost;Port=5432;Database=eShopCatalog and Database=eShopIdentity, Username=postgres, Password=Clarium123 (PostgreSQL via Npgsql.EntityFrameworkCore.PostgreSQL, confirmed by migration files using NpgsqlValueGenerationStrategy).",
+  "databases": [
+    {
+      "name": "eShopCatalog",
+      "engine": "PostgreSQL (Npgsql EF Core provider)",
+      "context": "CatalogContext (src/Infrastructure/Data/CatalogContext.cs)",
+      "migration_source": "src/Infrastructure/Data/Migrations/20260526102924_InitialPostgres.cs",
+      "tables": [
+        {
+          "name": "Baskets",
+          "entity": "Basket",
+          "columns": [
+            { "name": "Id", "type": "integer", "nullable": false, "key": "PK", "generation": "Identity (NpgsqlValueGenerationStrategy.IdentityByDefaultColumn)" },
+            { "name": "BuyerId", "type": "character varying(256)", "nullable": false, "notes": "Soft FK to AspNetUsers.Id (Identity DB) or anonymous session id — no DB-level FK, see erd.md" }
+          ],
+          "indexes": [],
+          "foreign_keys": [],
+          "row_count": "UNKNOWN — DB not connected. Command attempted: psql -h localhost -p 5432 -U postgres -d eShopCatalog -c \"SELECT count(*) FROM \\\"Baskets\\\";\" (blocked by sandbox approval)"
+        },
+        {
+          "name": "BasketItems",
+          "entity": "BasketItem",
+          "columns": [
+            { "name": "Id", "type": "integer", "nullable": false, "key": "PK", "generation": "Identity" },
+            { "name": "UnitPrice", "type": "numeric(18,2)", "nullable": false },
+            { "name": "Quantity", "type": "integer", "nullable": false },
+            { "name": "CatalogItemId", "type": "integer", "nullable": false, "notes": "Soft FK to Catalog.Id — no DB-level FK constraint, see erd.md" },
+            { "name": "BasketId", "type": "integer", "nullable": false, "key": "FK -> Baskets.Id" }
+          ],
+          "indexes": [
+            { "name": "IX_BasketItems_BasketId", "columns": ["BasketId"], "unique": false }
+          ],
+          "foreign_keys": [
+            { "name": "FK_BasketItems_Baskets_BasketId", "column": "BasketId", "references": "Baskets.Id", "on_delete": "CASCADE" }
+          ],
+          "row_count": "UNKNOWN — DB not connected (see Baskets row_count note for command attempted)"
+        },
+        {
+          "name": "CatalogBrands",
+          "entity": "CatalogBrand",
+          "columns": [
+            { "name": "Id", "type": "integer", "nullable": false, "key": "PK", "generation": "HiLo sequence 'catalog_brand_hilo' (increment 10)" },
+            { "name": "Brand", "type": "character varying(100)", "nullable": false }
+          ],
+          "indexes": [],
+          "foreign_keys": [],
+          "row_count": "UNKNOWN — DB not connected"
+        },
+        {
+          "name": "CatalogTypes",
+          "entity": "CatalogType",
+          "columns": [
+            { "name": "Id", "type": "integer", "nullable": false, "key": "PK", "generation": "HiLo sequence 'catalog_type_hilo' (increment 10)" },
+            { "name": "Type", "type": "character varying(100)", "nullable": false }
+          ],
+          "indexes": [],
+          "foreign_keys": [],
+          "row_count": "UNKNOWN — DB not connected"
+        },
+        {
+          "name": "Catalog",
+          "entity": "CatalogItem",
+          "columns": [
+            { "name": "Id", "type": "integer", "nullable": false, "key": "PK", "generation": "HiLo sequence 'catalog_hilo' (increment 10)" },
+            { "name": "Name", "type": "character varying(50)", "nullable": false },
+            { "name": "Description", "type": "text", "nullable": false },
+            { "name": "Price", "type": "numeric(18,2)", "nullable": false },
+            { "name": "PictureUri", "type": "text", "nullable": true },
+            { "name": "CatalogTypeId", "type": "integer", "nullable": false, "key": "FK -> CatalogTypes.Id" },
+            { "name": "CatalogBrandId", "type": "integer", "nullable": false, "key": "FK -> CatalogBrands.Id" }
+          ],
+          "indexes": [
+            { "name": "IX_Catalog_CatalogBrandId", "columns": ["CatalogBrandId"], "unique": false },
+            { "name": "IX_Catalog_CatalogTypeId", "columns": ["CatalogTypeId"], "unique": false }
+          ],
+          "foreign_keys": [
+            { "name": "FK_Catalog_CatalogBrands_CatalogBrandId", "column": "CatalogBrandId", "references": "CatalogBrands.Id", "on_delete": "CASCADE" },
+            { "name": "FK_Catalog_CatalogTypes_CatalogTypeId", "column": "CatalogTypeId", "references": "CatalogTypes.Id", "on_delete": "CASCADE" }
+          ],
+          "row_count": "UNKNOWN — DB not connected"
+        },
+        {
+          "name": "Orders",
+          "entity": "Order",
+          "columns": [
+            { "name": "Id", "type": "integer", "nullable": false, "key": "PK", "generation": "Identity" },
+            { "name": "BuyerId", "type": "character varying(256)", "nullable": false, "notes": "Soft FK to AspNetUsers.Id (Identity DB)" },
+            { "name": "OrderDate", "type": "timestamp with time zone", "nullable": false, "default": "DateTimeOffset.Now (set in app code, Order.cs)" },
+            { "name": "ShipToAddress_Street", "type": "character varying(180)", "nullable": false, "notes": "Owned-entity (Address) column, EF owns-one mapping" },
+            { "name": "ShipToAddress_City", "type": "character varying(100)", "nullable": false },
+            { "name": "ShipToAddress_State", "type": "character varying(60)", "nullable": false },
+            { "name": "ShipToAddress_Country", "type": "character varying(90)", "nullable": false },
+            { "name": "ShipToAddress_ZipCode", "type": "character varying(18)", "nullable": false }
+          ],
+          "indexes": [],
+          "foreign_keys": [],
+          "row_count": "LOW (expected) — UNKNOWN, DB not connected. Application has no automated order-creation path executed yet beyond seed/demo flows."
+        },
+        {
+          "name": "OrderItems",
+          "entity": "OrderItem",
+          "columns": [
+            { "name": "Id", "type": "integer", "nullable": false, "key": "PK", "generation": "Identity" },
+            { "name": "ItemOrdered_CatalogItemId", "type": "integer", "nullable": false, "notes": "Owned-entity (CatalogItemOrdered) snapshot column — soft FK to Catalog.Id, intentionally not a real FK (order history immutability)" },
+            { "name": "ItemOrdered_ProductName", "type": "character varying(50)", "nullable": false },
+            { "name": "ItemOrdered_PictureUri", "type": "text", "nullable": false },
+            { "name": "UnitPrice", "type": "numeric(18,2)", "nullable": false },
+            { "name": "Units", "type": "integer", "nullable": false },
+            { "name": "OrderId", "type": "integer", "nullable": true, "key": "FK -> Orders.Id" }
+          ],
+          "indexes": [
+            { "name": "IX_OrderItems_OrderId", "columns": ["OrderId"], "unique": false }
+          ],
+          "foreign_keys": [
+            { "name": "FK_OrderItems_Orders_OrderId", "column": "OrderId", "references": "Orders.Id", "on_delete": "NO ACTION (default — column is nullable, no cascade specified)" }
+          ],
+          "row_count": "UNKNOWN — DB not connected"
+        }
+      ],
+      "sequences": [
+        { "name": "catalog_brand_hilo", "increment_by": 10, "used_by": "CatalogBrands.Id" },
+        { "name": "catalog_hilo", "increment_by": 10, "used_by": "Catalog.Id" },
+        { "name": "catalog_type_hilo", "increment_by": 10, "used_by": "CatalogTypes.Id" }
+      ],
+      "triggers": [],
+      "views": []
+    },
+    {
+      "name": "eShopIdentity",
+      "engine": "PostgreSQL (Npgsql EF Core provider, ASP.NET Core Identity)",
+      "context": "AppIdentityDbContext (src/Infrastructure/Identity/AppIdentityDbContext.cs)",
+      "migration_source": "src/Infrastructure/Identity/Migrations/20260526102952_InitialPostgres.cs",
+      "tables": [
+        {
+          "name": "AspNetUsers",
+          "entity": "ApplicationUser : IdentityUser",
+          "columns": [
+            { "name": "Id", "type": "text", "nullable": false, "key": "PK" },
+            { "name": "UserName", "type": "character varying(256)", "nullable": true },
+            { "name": "NormalizedUserName", "type": "character varying(256)", "nullable": true },
+            { "name": "Email", "type": "character varying(256)", "nullable": true, "pii": true },
+            { "name": "NormalizedEmail", "type": "character varying(256)", "nullable": true, "pii": true },
+            { "name": "EmailConfirmed", "type": "boolean", "nullable": false },
+            { "name": "PasswordHash", "type": "text", "nullable": true, "pii": true, "sensitive": "credential hash" },
+            { "name": "SecurityStamp", "type": "text", "nullable": true },
+            { "name": "ConcurrencyStamp", "type": "text", "nullable": true },
+            { "name": "PhoneNumber", "type": "text", "nullable": true, "pii": true },
+            { "name": "PhoneNumberConfirmed", "type": "boolean", "nullable": false },
+            { "name": "TwoFactorEnabled", "type": "boolean", "nullable": false },
+            { "name": "LockoutEnd", "type": "timestamp with time zone", "nullable": true },
+            { "name": "LockoutEnabled", "type": "boolean", "nullable": false },
+            { "name": "AccessFailedCount", "type": "integer", "nullable": false }
+          ],
+          "indexes": [
+            { "name": "EmailIndex", "columns": ["NormalizedEmail"], "unique": false },
+            { "name": "UserNameIndex", "columns": ["NormalizedUserName"], "unique": true }
+          ],
+          "foreign_keys": [],
+          "row_count": "UNKNOWN — DB not connected. Seed code (AppIdentityDbContextSeed.cs) creates 2 known accounts: demouser@microsoft.com, admin@microsoft.com on first run."
+        },
+        {
+          "name": "AspNetRoles",
+          "entity": "IdentityRole",
+          "columns": [
+            { "name": "Id", "type": "text", "nullable": false, "key": "PK" },
+            { "name": "Name", "type": "character varying(256)", "nullable": true },
+            { "name": "NormalizedName", "type": "character varying(256)", "nullable": true },
+            { "name": "ConcurrencyStamp", "type": "text", "nullable": true }
+          ],
+          "indexes": [
+            { "name": "RoleNameIndex", "columns": ["NormalizedName"], "unique": true }
+          ],
+          "foreign_keys": [],
+          "row_count": "UNKNOWN — DB not connected. Seed creates 1 role: 'Administrators'."
+        },
+        {
+          "name": "AspNetRoleClaims",
+          "entity": "IdentityRoleClaim",
+          "columns": [
+            { "name": "Id", "type": "integer", "nullable": false, "key": "PK", "generation": "Identity" },
+            { "name": "RoleId", "type": "text", "nullable": false, "key": "FK -> AspNetRoles.Id" },
+            { "name": "ClaimType", "type": "text", "nullable": true },
+            { "name": "ClaimValue", "type": "text", "nullable": true }
+          ],
+          "indexes": [{ "name": "IX_AspNetRoleClaims_RoleId", "columns": ["RoleId"], "unique": false }],
+          "foreign_keys": [{ "name": "FK_AspNetRoleClaims_AspNetRoles_RoleId", "column": "RoleId", "references": "AspNetRoles.Id", "on_delete": "CASCADE" }],
+          "row_count": "UNKNOWN — DB not connected"
+        },
+        {
+          "name": "AspNetUserClaims",
+          "entity": "IdentityUserClaim",
+          "columns": [
+            { "name": "Id", "type": "integer", "nullable": false, "key": "PK", "generation": "Identity" },
+            { "name": "UserId", "type": "text", "nullable": false, "key": "FK -> AspNetUsers.Id" },
+            { "name": "ClaimType", "type": "text", "nullable": true },
+            { "name": "ClaimValue", "type": "text", "nullable": true }
+          ],
+          "indexes": [{ "name": "IX_AspNetUserClaims_UserId", "columns": ["UserId"], "unique": false }],
+          "foreign_keys": [{ "name": "FK_AspNetUserClaims_AspNetUsers_UserId", "column": "UserId", "references": "AspNetUsers.Id", "on_delete": "CASCADE" }],
+          "row_count": "UNKNOWN — DB not connected"
+        },
+        {
+          "name": "AspNetUserLogins",
+          "entity": "IdentityUserLogin",
+          "columns": [
+            { "name": "LoginProvider", "type": "text", "nullable": false, "key": "PK (composite)" },
+            { "name": "ProviderKey", "type": "text", "nullable": false, "key": "PK (composite)" },
+            { "name": "ProviderDisplayName", "type": "text", "nullable": true },
+            { "name": "UserId", "type": "text", "nullable": false, "key": "FK -> AspNetUsers.Id" }
+          ],
+          "indexes": [{ "name": "IX_AspNetUserLogins_UserId", "columns": ["UserId"], "unique": false }],
+          "foreign_keys": [{ "name": "FK_AspNetUserLogins_AspNetUsers_UserId", "column": "UserId", "references": "AspNetUsers.Id", "on_delete": "CASCADE" }],
+          "row_count": "UNKNOWN — DB not connected"
+        },
+        {
+          "name": "AspNetUserRoles",
+          "entity": "IdentityUserRole",
+          "columns": [
+            { "name": "UserId", "type": "text", "nullable": false, "key": "PK (composite) / FK -> AspNetUsers.Id" },
+            { "name": "RoleId", "type": "text", "nullable": false, "key": "PK (composite) / FK -> AspNetRoles.Id" }
+          ],
+          "indexes": [{ "name": "IX_AspNetUserRoles_RoleId", "columns": ["RoleId"], "unique": false }],
+          "foreign_keys": [
+            { "name": "FK_AspNetUserRoles_AspNetRoles_RoleId", "column": "RoleId", "references": "AspNetRoles.Id", "on_delete": "CASCADE" },
+            { "name": "FK_AspNetUserRoles_AspNetUsers_UserId", "column": "UserId", "references": "AspNetUsers.Id", "on_delete": "CASCADE" }
+          ],
+          "row_count": "UNKNOWN — DB not connected"
+        },
+        {
+          "name": "AspNetUserTokens",
+          "entity": "IdentityUserToken",
+          "columns": [
+            { "name": "UserId", "type": "text", "nullable": false, "key": "PK (composite) / FK -> AspNetUsers.Id" },
+            { "name": "LoginProvider", "type": "text", "nullable": false, "key": "PK (composite)" },
+            { "name": "Name", "type": "text", "nullable": false, "key": "PK (composite)" },
+            { "name": "Value", "type": "text", "nullable": true, "sensitive": "may hold auth/refresh tokens" }
+          ],
+          "indexes": [],
+          "foreign_keys": [{ "name": "FK_AspNetUserTokens_AspNetUsers_UserId", "column": "UserId", "references": "AspNetUsers.Id", "on_delete": "CASCADE" }],
+          "row_count": "UNKNOWN — DB not connected"
+        }
+      ],
+      "sequences": [],
+      "triggers": [],
+      "views": []
+    }
+  ],
+  "orphan_entities_not_in_any_database": [
+    {
+      "entity": "Buyer",
+      "namespace": "Microsoft.eShopWeb.ApplicationCore.Entities.BuyerAggregate",
+      "reason": "Implements IAggregateRoot but is not registered as a DbSet in CatalogContext, has no EF configuration class, and no migration creates a 'Buyers' table. Not constructed anywhere outside its own file.",
+      "see": "redundancy-analysis.json"
+    },
+    {
+      "entity": "PaymentMethod",
+      "namespace": "Microsoft.eShopWeb.ApplicationCore.Entities.BuyerAggregate",
+      "reason": "Referenced only as a collection property on the unused Buyer entity. No table, no configuration, no usages.",
+      "see": "redundancy-analysis.json"
+    }
+  ]
+}
+```

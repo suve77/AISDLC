@@ -1,0 +1,55 @@
+```json
+{
+  "canonical_vs_shadow_entities": [
+    {
+      "concept": "Customer / User identity",
+      "representations": [
+        {
+          "name": "AspNetUsers (ApplicationUser : IdentityUser)",
+          "location": "src/Infrastructure/Identity/ApplicationUser.cs, eShopIdentity DB",
+          "status": "CANONICAL — source of truth",
+          "evidence": "Has a real table (AspNetUsers), is registered with DI/EF (AppIdentityDbContext), is actively constructed and queried throughout authentication, registration, and admin seeding (AppIdentityDbContextSeed.cs). All login/JWT flows reference it."
+        },
+        {
+          "name": "Buyer (BuyerAggregate)",
+          "location": "src/ApplicationCore/Entities/BuyerAggregate/Buyer.cs",
+          "status": "SHADOW / DEAD — no backing table, never instantiated outside its own file",
+          "evidence": "Implements IAggregateRoot (suggesting it was meant to be an EF aggregate root), but: (1) not registered as a DbSet in CatalogContext, (2) no IEntityTypeConfiguration<Buyer> exists in src/Infrastructure/Data/Config/, (3) no migration creates a 'Buyers' table, (4) `grep -r \"Buyer\\b\"` across src/ matches only this file's own definition and PaymentMethod's reference to it. Constructor takes an `identity` string (likely intended to map to AspNetUsers.Id/IdentityGuid) but nothing ever calls `new Buyer(...)`."
+        },
+        {
+          "name": "BuyerId (string property on Basket and Order)",
+          "location": "src/ApplicationCore/Entities/BasketAggregate/Basket.cs, src/ApplicationCore/Entities/OrderAggregate/Order.cs",
+          "status": "ACTIVE SHADOW REFERENCE — the de-facto link to identity, but loosely typed",
+          "evidence": "Every Basket and Order row stores the buyer as a free-text `varchar(256)` (BuyerId), matched at the application layer against AspNetUsers.UserName (or an anonymous GUID). This is the ACTUAL mechanism connecting baskets/orders to users — the unused Buyer aggregate appears to have been an earlier/abandoned attempt at a typed buyer reference."
+        }
+      ],
+      "recommendation": "Treat AspNetUsers as canonical for identity. Treat Basket.BuyerId/Order.BuyerId (string) as the canonical (if loosely-typed) link mechanism currently in production use. The Buyer/PaymentMethod aggregate is dead code — confirm with stakeholders whether it represents planned-but-unimplemented functionality (e.g., saved payment methods) before deleting, since PaymentMethod.CardId/Last4 hints at an intended 'saved cards' feature that was never wired up."
+    },
+    {
+      "concept": "Product / Catalog Item",
+      "representations": [
+        {
+          "name": "CatalogItem (Catalog table)",
+          "location": "src/ApplicationCore/Entities/CatalogItem.cs, eShopCatalog.Catalog",
+          "status": "CANONICAL — live, mutable product record",
+          "evidence": "Registered DbSet, has EF configuration (CatalogItemConfiguration.cs), actively queried/updated by admin endpoints and catalog browsing."
+        },
+        {
+          "name": "CatalogItemOrdered (owned value object on OrderItem)",
+          "location": "src/ApplicationCore/Entities/OrderAggregate/CatalogItemOrdered.cs, eShopCatalog.OrderItems.ItemOrdered_*",
+          "status": "INTENTIONAL DUPLICATE / SNAPSHOT — not a redundancy issue",
+          "evidence": "XML doc explicitly states this is a point-in-time snapshot for order-history immutability (see hidden-business-rules.json). This is a deliberate denormalization, not an accidental shadow entity."
+        }
+      ],
+      "recommendation": "No action — the duplication between Catalog and OrderItems.ItemOrdered_* is a correct, documented denormalization for audit/history purposes."
+    }
+  ],
+  "other_redundancy_observations": [
+    {
+      "observation": "PaymentMethod entity (BuyerAggregate) has no table, no configuration, and is only ever referenced as a collection on the unused Buyer entity.",
+      "status": "DEAD CODE",
+      "recommendation": "Bundle with Buyer aggregate decision above."
+    }
+  ]
+}
+```

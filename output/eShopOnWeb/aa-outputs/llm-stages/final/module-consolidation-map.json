@@ -1,0 +1,72 @@
+{
+  "stage": "05-enterprise-forward-engineering",
+  "consolidation_candidates": [
+    {
+      "id": "CONSOL-001",
+      "proposed_grouping": "Catalog Module (as-is)",
+      "current_modules": ["Catalog Module (component-view.mmd)"],
+      "action": "preserve_as_candidate_service",
+      "rationale": "Already cohesive: entities, services, and PublicApi endpoints are grouped together with minimal external dependencies other than ApplicationCore.",
+      "evidence": [{"source": "final/diagrams/component-view.mmd", "confidence": 0.7}],
+      "confidence": 0.7
+    },
+    {
+      "id": "CONSOL-002",
+      "proposed_grouping": "Identity/Authentication consolidation (Web + PublicApi)",
+      "current_modules": [
+        "Identity-Authentication Module (PublicApi: AuthenticateEndpoint, ITokenClaimsService)",
+        "Web: UserController, ManageController, Areas/Identity/Pages/Account/*"
+      ],
+      "action": "review",
+      "rationale": "Authentication-related responsibilities currently span both src/Web and src/PublicApi (ARCH-VIOL-002). Consolidating into a single identity capability is a candidate, but action-level detail for UserController/ManageController is unknown, so consolidation must be reviewed, not assumed.",
+      "evidence": [
+        {"source": "final/forward-engineering-input-map.md", "confidence": 0.6},
+        {"source": "final/open-questions.md", "note": "item 4 and item 5", "confidence": 0.4}
+      ],
+      "confidence": 0.45
+    },
+    {
+      "id": "CONSOL-003",
+      "proposed_grouping": "ApplicationCore partition (per-capability shared kernel)",
+      "current_modules": ["ApplicationCore (shared kernel used by all modules)"],
+      "action": "redesign_review",
+      "rationale": "ApplicationCore is flagged as a high-coupling shared kernel used by every module (ARCH-VIOL-004, dependency-view.mmd). A future architecture should partition it into per-capability libraries plus a minimal shared kernel, but no specific split is proposed here without further dependency analysis.",
+      "evidence": [
+        {"source": "final/diagrams/dependency-view.mmd", "note": "ApplicationCore marked highcoupling", "confidence": 0.6},
+        {"source": "final/forward-engineering-input-map.md", "note": "ARCH-VIOL-004", "confidence": 0.6}
+      ],
+      "confidence": 0.6
+    },
+    {
+      "id": "CONSOL-004",
+      "proposed_grouping": "Basket + Orders (current tight coupling)",
+      "current_modules": ["Basket Module", "Orders Module"],
+      "action": "redesign_review",
+      "rationale": "Orders depends directly on Basket aggregate state via EmptyBasketOnCheckoutException (ARCH-VIOL-001, in-process cross-module call in component-view.mmd). Must not be replicated as-is in a future architecture; needs an explicit cross-service contract (e.g., basket snapshot DTO) before Orders and Basket can be considered separable.",
+      "evidence": [
+        {"source": "final/diagrams/component-view.mmd", "note": "OrderService -.->|EmptyBasketOnCheckoutException - cross-module| BasketService", "confidence": 0.6},
+        {"source": "final/diagrams/call-flow-view.mmd", "note": "FLOW-003 partial/low-confidence (0.45)", "confidence": 0.45}
+      ],
+      "confidence": 0.55
+    },
+    {
+      "id": "CONSOL-005",
+      "proposed_grouping": "BlazorAdmin + BlazorShared",
+      "current_modules": ["Admin-UI Module (BlazorAdmin)", "BlazorShared (contents unknown)"],
+      "action": "review",
+      "rationale": "BlazorAdmin's integration contract with PublicApi likely lives in BlazorShared, but contents are unconfirmed (open-questions.md item 2 and 6). Cannot determine whether BlazorShared should remain a shared library or be replaced by versioned API contracts until reviewed.",
+      "evidence": [
+        {"source": "final/diagrams/container-view.mmd", "note": "BlazorShared marked unknown", "confidence": 0.3},
+        {"source": "final/open-questions.md", "note": "items 2 and 6", "confidence": 0.3}
+      ],
+      "confidence": 0.3
+    }
+  ],
+  "do_not_consolidate": [
+    {
+      "modules": ["Web", "PublicApi"],
+      "reason": "Both currently expose order/catalog/identity-related functionality with unclear audience separation (ARCH-VIOL-002, open-questions.md item 5). Consolidating without first clarifying ownership risks hard-coding the existing ambiguity into the target architecture.",
+      "confidence": 0.5
+    }
+  ]
+}

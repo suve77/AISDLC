@@ -1,0 +1,46 @@
+%% Generated from source evidence.
+%% Unknown items are marked as unknown.
+graph TB
+    subgraph Catalog Module
+        CatalogItem["CatalogItem (Entity)"]
+        CatalogBrand["CatalogBrand (Entity)"]
+        CatalogType["CatalogType (Entity)"]
+        CatalogEndpoints["CatalogItem/Brand/Type Endpoints (PublicApi)"]
+    end
+
+    subgraph Basket Module
+        Basket["Basket (Entity)"]
+        BasketItem["BasketItem (Entity)"]
+        BasketService["BasketService"]
+    end
+
+    subgraph Orders Module
+        Order["Order (Entity)"]
+        OrderItem["OrderItem (Entity)"]
+        OrderService["OrderService"]
+        OrderController["OrderController (Web)"]
+    end
+
+    subgraph Identity-Authentication Module
+        AuthenticateEndpoint["AuthenticateEndpoint (PublicApi)"]
+        UserController["UserController (Web)"]
+        ManageController["ManageController (Web)"]
+        TokenClaimsService["ITokenClaimsService"]
+    end
+
+    subgraph Admin-UI Module
+        BlazorList["CatalogItemPage/List.razor"]
+        CachedCatalogDecorator["CachedCatalogItemServiceDecorator"]
+        AuthStateProvider["CustomAuthStateProvider"]
+    end
+
+    CatalogEndpoints --> CatalogItem
+    BasketService --> Basket
+    BasketService --> BasketItem
+    OrderService --> Order
+    OrderService --> OrderItem
+    OrderService -.->|EmptyBasketOnCheckoutException - cross-module| BasketService
+    AuthenticateEndpoint --> TokenClaimsService
+    BlazorList --> CachedCatalogDecorator
+    CachedCatalogDecorator -.->|inferred HTTP| CatalogEndpoints
+    AuthStateProvider -.->|inferred HTTP| AuthenticateEndpoint

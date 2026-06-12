@@ -1,0 +1,59 @@
+```json
+{
+  "db_connection": "CODE-ONLY — psql blocked by sandbox approval, see schema-catalogue.json",
+  "data_sources": [
+    {
+      "name": "eShopCatalog",
+      "type": "PostgreSQL database",
+      "host": "localhost",
+      "port": 5432,
+      "username": "postgres",
+      "accessed_via": "CatalogContext (EF Core, Npgsql provider)",
+      "consumers": ["ApplicationCore.Services.BasketService", "ApplicationCore.Services.OrderService", "Infrastructure.Data.Queries.BasketQueryService", "Infrastructure.Data.EfRepository<T>", "Web/PublicApi catalog & order endpoints"],
+      "config_files": ["src/PublicApi/appsettings.json", "src/PublicApi/appsettings.Docker.json", "src/Web/appsettings.json", "src/Web/appsettings.Docker.json"],
+      "volume": "UNKNOWN — DB not connected. Command attempted: psql -h localhost -p 5432 -U postgres -d eShopCatalog -c \"\\dt\" (blocked by sandbox)"
+    },
+    {
+      "name": "eShopIdentity",
+      "type": "PostgreSQL database",
+      "host": "localhost",
+      "port": 5432,
+      "username": "postgres",
+      "accessed_via": "AppIdentityDbContext (EF Core, Npgsql provider, ASP.NET Core Identity)",
+      "consumers": ["Web/Areas/Identity (login/register/manage pages)", "Infrastructure.Identity.IdentityTokenClaimService (JWT issuance)", "PublicApi authentication"],
+      "config_files": ["src/PublicApi/appsettings.json", "src/PublicApi/appsettings.Docker.json", "src/Web/appsettings.json", "src/Web/appsettings.Docker.json"],
+      "volume": "UNKNOWN — DB not connected. Seed code (AppIdentityDbContextSeed.cs) creates exactly 2 user rows on first run (demouser@microsoft.com, admin@microsoft.com) and 1 role row (Administrators)."
+    },
+    {
+      "name": "In-memory cache (IMemoryCache)",
+      "type": "In-process memory cache (not a database)",
+      "host": "N/A — process memory, per-instance, not shared",
+      "port": "N/A",
+      "username": "N/A",
+      "accessed_via": "Web.Services.CachedCatalogViewModelService (decorator over CatalogViewModelService)",
+      "consumers": ["Web catalog index page (Pages/Index.cshtml.cs)"],
+      "config_files": ["src/Web/Extensions/CacheHelpers.cs (DefaultCacheDuration = 30s sliding expiration)"],
+      "volume": "N/A — ephemeral, max ~3 cache key families: brands list, types list, paged catalog items (per page/brand/type combination)",
+      "notes": "See storage-pattern-analysis.md for cache key strategy and TTL business-rule implications."
+    },
+    {
+      "name": "Local filesystem (wwwroot/images/products)",
+      "type": "File storage",
+      "host": "N/A — local disk of Web app instance",
+      "port": "N/A",
+      "username": "N/A",
+      "accessed_via": "CatalogItem.PictureUri / UriComposer (ApplicationCore.Services.UriComposer)",
+      "consumers": ["Catalog item images served by Web app"],
+      "config_files": ["src/ApplicationCore/CatalogSettings.cs (CatalogBaseUrl)"],
+      "volume": "UNKNOWN — not inspected (out of scope: not a database object)"
+    }
+  ],
+  "redundant_or_shadow_data_sources": [
+    {
+      "entity": "Buyer / PaymentMethod (BuyerAggregate)",
+      "type": "EF entity classes with NO backing table",
+      "notes": "Defined in ApplicationCore but never registered as a DbSet, never configured, never instantiated. See redundancy-analysis.json for full analysis."
+    }
+  ]
+}
+```

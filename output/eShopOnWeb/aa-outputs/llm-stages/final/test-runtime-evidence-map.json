@@ -1,0 +1,42 @@
+{
+  "stage": "05-enterprise-forward-engineering",
+  "test_evidence": "unknown",
+  "runtime_evidence": "unknown",
+  "items": [
+    {
+      "id": "TRE-001",
+      "component": "AuthenticateEndpoint / FLOW-001",
+      "test_coverage": "unknown",
+      "runtime_usage": "unknown",
+      "evidence": [
+        {"source": "final/diagrams/call-flow-view.mmd", "note": "Flow confirmed at confidence 0.75, but this reflects code-path evidence, not test or runtime/telemetry evidence", "confidence": 0.75}
+      ],
+      "confidence": 0.0,
+      "notes": "No test files or runtime/telemetry data were provided in the input context for this stage. Code-path confidence (0.75) should not be conflated with test or runtime confidence."
+    },
+    {
+      "id": "TRE-002",
+      "component": "FLOW-003 (Basket Checkout)",
+      "test_coverage": "unknown",
+      "runtime_usage": "unknown",
+      "evidence": [
+        {"source": "final/diagrams/call-flow-view.mmd", "note": "Flow marked partial/low-confidence (0.45)", "confidence": 0.45}
+      ],
+      "confidence": 0.0,
+      "notes": "No test or runtime evidence provided."
+    },
+    {
+      "id": "TRE-003",
+      "component": "All other components (Catalog, Basket, Orders, Identity, BlazorAdmin)",
+      "test_coverage": "unknown",
+      "runtime_usage": "unknown",
+      "evidence": [],
+      "confidence": 0.0,
+      "notes": "No test files, test runner output, or runtime/telemetry evidence appears anywhere in the provided input context for this stage."
+    }
+  ],
+  "blocking_for": [
+    "preserve-redesign-retire-map.md (no item can be marked 'retire' without usage evidence)",
+    "any future risk assessment of breaking changes during extraction"
+  ]
+}

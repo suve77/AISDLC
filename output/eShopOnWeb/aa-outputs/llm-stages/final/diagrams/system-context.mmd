@@ -1,0 +1,19 @@
+%% Generated from source evidence.
+%% Unknown items are marked as unknown.
+graph TB
+    User["End User / Shopper"]
+    Admin["Store Administrator"]
+
+    Web["Web (eShopOnWeb storefront - Razor Pages/MVC)"]
+    PublicApi["PublicApi (Web API)"]
+    BlazorAdmin["BlazorAdmin (Admin SPA)"]
+    DB["Database (unknown - likely SQL Server, via Infrastructure)"]
+
+    User -->|HTTP| Web
+    Admin -->|HTTP| BlazorAdmin
+    BlazorAdmin -->|HTTP - inferred| PublicApi
+    Web -->|via ApplicationCore/Infrastructure - unknown direct DB access| DB
+    PublicApi -->|via Infrastructure - unknown| DB
+
+    classDef unknown stroke-dasharray: 5 5;
+    class DB unknown;

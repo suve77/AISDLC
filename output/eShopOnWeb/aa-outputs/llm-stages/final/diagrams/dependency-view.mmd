@@ -1,0 +1,18 @@
+%% Generated from source evidence.
+%% Unknown items are marked as unknown.
+graph LR
+    PublicApi --> ApplicationCore
+    PublicApi --> Infrastructure
+    Web -.->|inferred| ApplicationCore
+    BlazorAdmin -.->|inferred HTTP| PublicApi
+    ApplicationCore -.->|direction unconfirmed| Infrastructure
+
+    subgraph High Coupling
+        ApplicationCore
+    end
+
+    classDef highcoupling fill:#f99,stroke:#900;
+    class ApplicationCore highcoupling;
+
+    classDef unknown stroke-dasharray: 5 5;
+    class Infrastructure unknown;

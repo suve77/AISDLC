@@ -1,0 +1,50 @@
+```json
+{
+  "db_connection": "CODE-ONLY — DB not connected, see schema-catalogue.json",
+  "overall_complexity": "MEDIUM",
+  "summary": "Two small, well-normalized PostgreSQL databases (eShopCatalog: 6 tables + 3 sequences; eShopIdentity: 7 standard ASP.NET Identity tables). Schema is recent (single 'InitialPostgres' migration per context, dated 2026-05-26), suggesting this is a fresh Postgres port — likely migrated from a prior SQL Server schema (HiLo sequences and decimal(18,2)/numeric(18,2) typing are classic SQL Server EF Core conventions retained after the port).",
+  "factors": [
+    {
+      "factor": "Cross-database soft references (BuyerId)",
+      "complexity_impact": "MEDIUM",
+      "detail": "Any migration to a single consolidated database, or to a different identity provider, requires re-establishing the BuyerId linkage convention (string match on UserName/Identity GUID) and deciding whether to formalize it as a real FK."
+    },
+    {
+      "factor": "HiLo sequences (catalog_hilo, catalog_brand_hilo, catalog_type_hilo)",
+      "complexity_impact": "MEDIUM",
+      "detail": "HiLo key generation is provider-specific EF behavior. Migrating to a different database engine (e.g., SQL Server, MySQL) or ORM requires re-creating equivalent sequence objects or switching to identity/serial columns and re-numbering existing data carefully to avoid collisions with already-issued HiLo blocks."
+    },
+    {
+      "factor": "Owned-entity (value object) mappings — Address, CatalogItemOrdered",
+      "complexity_impact": "LOW-MEDIUM",
+      "detail": "Address and CatalogItemOrdered are flattened into parent table columns (ShipToAddress_*, ItemOrdered_*) via EF OwnsOne. Any migration tooling that doesn't understand EF owned-type column-prefix conventions will treat these as plain columns — generally fine, but loses the semantic grouping unless documented (done here in conceptual-data-model.md)."
+    },
+    {
+      "factor": "Cascade deletes on reference data (CatalogBrands/CatalogTypes → Catalog)",
+      "complexity_impact": "MEDIUM",
+      "detail": "Cascade-on-delete from brand/type to catalog items is a destructive default that must be carefully reviewed before migrating to a stricter target schema (e.g., one requiring RESTRICT on reference data) — see data-quality-report.md."
+    },
+    {
+      "factor": "OrderItems.OrderId nullable + NO ACTION FK",
+      "complexity_impact": "LOW",
+      "detail": "Schema oddity (nullable FK column with no-action delete) should be resolved (made non-nullable, or cascade) as part of any schema cleanup during migration."
+    },
+    {
+      "factor": "Unused Buyer/PaymentMethod aggregate",
+      "complexity_impact": "LOW",
+      "detail": "No migration impact — these entities have no tables. Should be excluded from any migration scope, or removed from code if confirmed permanently unused (decision for Agent 2 / stakeholders)."
+    },
+    {
+      "factor": "ASP.NET Core Identity schema (eShopIdentity)",
+      "complexity_impact": "LOW",
+      "detail": "Standard, well-documented schema. Low risk if migrating to another Identity-compatible store; HIGH risk/rework if migrating away from ASP.NET Identity entirely (auth flow, JWT issuance, role claims all depend on this shape)."
+    },
+    {
+      "factor": "Plaintext credentials in config",
+      "complexity_impact": "LOW (migration) / HIGH (security)",
+      "detail": "Not a schema migration blocker, but connection strings must be re-issued/rotated for any new environment — tracked here so it isn't lost."
+    }
+  ],
+  "estimated_effort": "Small-to-medium effort for a like-for-like Postgres-to-Postgres or Postgres-to-another-RDBMS migration (2 small databases, ~13 tables total, no stored procedures/triggers/views). Effort increases materially if (a) BuyerId cross-database soft references must become enforced FKs, (b) HiLo sequences must be replaced, or (c) cascade-delete behavior on Catalog reference data must be redesigned."
+}
+```

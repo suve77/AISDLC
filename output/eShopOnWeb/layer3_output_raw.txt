@@ -1,0 +1,523 @@
+===DOCUMENT_START:01_capability_map.md===
+# Business Capability Map
+## eShopOnWeb
+
+> Extracted from legacy codebase. Status: Active/Dormant per code evidence.
+
+### L1: Catalog Management
+The business can define, browse, and maintain the product catalog including items, brands, types, and pictures.
+
+#### L2: Product Information Management
+- **L3: Catalog Item Detail Maintenance** — Maintain product name, description, and price with validation `[ACTIVE]`
+- **L3: Product Image Management** — Generate and store versioned product image paths `[ACTIVE]`
+
+#### L2: Product Classification
+- **L3: Brand Assignment** — Associate products with a brand/manufacturer `[ACTIVE]`
+- **L3: Type Assignment** — Categorize products by type (e.g. Mug, T-Shirt) `[ACTIVE]`
+
+#### L2: Catalog Browsing
+- **L3: Catalog Lookup & Listing** — Provide paged catalog browsing for customers and admins `[ACTIVE]`
+
+---
+
+### L1: Basket / Shopping Cart Management
+The business can let customers (anonymous or authenticated) build and maintain a shopping basket prior to checkout.
+
+#### L2: Basket Maintenance
+- **L3: Add Item to Basket** — Add products to a basket, consolidating quantities for existing items `[ACTIVE]`
+- **L3: Quantity Validation** — Ensure basket item quantities are never negative `[ACTIVE]`
+- **L3: Empty Item Cleanup** — Remove basket lines whose quantity has dropped to zero `[ACTIVE]`
+
+#### L2: Basket Continuity
+- **L3: Anonymous-to-Authenticated Basket Transfer** — Merge an anonymous session's basket into a logged-in customer's basket `[ACTIVE]`
+
+---
+
+### L1: Order Management
+The business can convert a customer's basket into a confirmed order, calculate totals, and retain a snapshot of purchased items.
+
+#### L2: Order Creation
+- **L3: Checkout Validation** — Reject checkout attempts with an empty basket `[ACTIVE]`
+- **L3: Order Snapshot Capture** — Record product id, name, image, and price at time of order `[ACTIVE]`
+- **L3: Order-Buyer Association** — Require every order to be linked to a valid buyer `[ACTIVE]`
+
+#### L2: Order Valuation
+- **L3: Order Total Calculation** — Calculate order total as sum of unit price x quantity across all lines `[ACTIVE]`
+
+---
+
+### L1: Customer & Identity Management
+The business can register, authenticate, and authorize customers and administrators, and associate buyers with payment methods.
+
+#### L2: Identity & Access
+- **L3: Customer Authentication** — Validate credentials and issue role-based tokens `[ACTIVE]`
+- **L3: Buyer Registration** — Link a buyer record to an authenticated identity `[ACTIVE]`
+
+#### L2: Payment Profile Management
+- **L3: Payment Method Association** — Maintain payment methods linked to a buyer `[ACTIVE]`
+
+---
+
+### L1: Admin Portal Operations
+The business can manage catalog data through a dedicated admin interface with caching and notifications.
+
+#### L2: Catalog Administration
+- **L3: Catalog Item Create/Delete** — Administrators create and remove catalog items via the admin portal `[ACTIVE]`
+- **L3: Cached Catalog Refresh** — Refresh cached catalog lists after administrative changes `[ACTIVE]`
+
+---
+**Summary**
+| Level | Count |
+|---|---|
+| L1 Capabilities | 5 |
+| L2 Sub-Capabilities | 11 |
+| L3 Functions | 16 |
+===DOCUMENT_END===
+
+===DOCUMENT_START:02_value_stream.md===
+# Value Stream Map
+## eShopOnWeb
+
+### Value Stream: Customer Order to Fulfillment Capture
+
+| Stage | Actor | Description | Value-Add |
+|---|---|---|---|
+| 1. Browse Catalog | Customer / Anonymous User | Customer views catalog items, brands, and types | Yes |
+| 2. Build Basket | Customer / Anonymous User | Customer adds products to basket; quantities consolidated automatically | Yes |
+| 3. Authenticate | Customer | Customer logs in or registers; anonymous basket is transferred to their account | Yes |
+| 4. Checkout | Customer | Customer initiates checkout from their basket | Yes |
+| 5. Validate Basket | System | System confirms the basket is not empty before proceeding | No |
+| 6. Capture Order Snapshot | System | System builds order line items as a snapshot of catalog details (name, image, price) | Yes |
+| 7. Create Order | System | System creates the order, linking it to the buyer and shipping address | Yes |
+
+**Handoff Points:**
+- Stage 2 -> Stage 3: Anonymous basket contents are handed off and merged into the authenticated user's basket
+- Stage 4 -> Stage 5: Basket contents are handed off to the order creation process for validation
+- Stage 6 -> Stage 7: Snapshotted order line items are handed off to order creation
+
+---
+
+### Value Stream: Catalog Maintenance (Administrator)
+
+| Stage | Actor | Description | Value-Add |
+|---|---|---|---|
+| 1. Open Admin Portal | Administrator | Administrator accesses the BlazorAdmin catalog item management screen | No |
+| 2. Create/Update/Delete Item | Administrator | Administrator submits a catalog item change | Yes |
+| 3. Persist Change | System | System sends the create/delete request to the Catalog Items API | Yes |
+| 4. Refresh Cache | System | System refreshes the cached catalog item list so customers see up-to-date data | Yes |
+
+**Handoff Points:**
+- Stage 2 -> Stage 3: Catalog item change request is handed off from the admin UI to the Catalog Items API
+- Stage 3 -> Stage 4: Persisted change is handed off to the cache refresh mechanism
+===DOCUMENT_END===
+
+===DOCUMENT_START:03_process_models.md===
+# Business Process Models
+## eShopOnWeb
+
+---
+### Process: Add Item to Basket
+**Trigger:** Customer adds a product to their shopping basket
+**Actors:** Customer, System
+**End Result:** Basket is updated with the requested item and quantity
+
+**Steps:**
+1. System — Look up the customer's existing basket by username/anonymous id
+   - Decision: Does a basket already exist for this user?
+     - YES -> Use existing basket, go to Step 3
+     - NO  -> Step 2
+2. System — Create a new basket for the user
+3. System — Add the catalog item to the basket
+   - Decision: Is the catalog item already in the basket?
+     - YES -> Increase quantity of the existing basket item
+     - NO  -> Add a new basket item line
+4. System — Persist the updated basket
+
+**Business Rules Applied:** BR005, BR007
+
+---
+### Process: Transfer Anonymous Basket to Authenticated User
+**Trigger:** An anonymous user logs in or registers after building a basket
+**Actors:** Customer, System
+**End Result:** Items from the anonymous session basket are merged into the authenticated user's basket
+
+**Steps:**
+1. System — Look up the anonymous user's basket
+   - Decision: Does an anonymous basket exist?
+     - YES -> Step 2
+     - NO  -> Stop, nothing to transfer
+2. System — Look up or create the authenticated user's basket
+   - Decision: Does the authenticated user already have a basket?
+     - YES -> Merge items into existing basket
+     - NO  -> Create new basket for user
+3. System — Move each item from the anonymous basket into the user's basket
+
+**Business Rules Applied:** BR005
+
+---
+### Process: Place Order (Checkout)
+**Trigger:** Customer initiates checkout from their basket
+**Actors:** Customer, System
+**End Result:** A new order is created capturing the buyer, shipping address, and ordered items
+
+**Steps:**
+1. System — Retrieve the customer's basket and its items
+2. System — Validate that the basket exists and is not empty
+   - Decision: Is the basket empty?
+     - YES -> Reject checkout with an "empty basket" error
+     - NO  -> Step 3
+3. System — Look up catalog details for each basket item
+4. System — Build order line items as snapshots of the catalog item details (name, picture, price)
+5. System — Create the order with buyer id, shipping address, and order items
+
+**Business Rules Applied:** BR009, BR010, BR011, BR012
+
+---
+### Process: Customer Authentication
+**Trigger:** User submits login credentials
+**Actors:** Customer, System
+**End Result:** Customer is authenticated and receives a token containing their roles
+
+**Steps:**
+1. Customer — Submit username and password
+2. System — Validate credentials via sign-in manager
+   - Decision: Are the credentials valid and the account not locked out?
+     - YES -> Return success result and issue token, go to Step 3
+     - NO  -> Return failure (locked out or not allowed)
+3. System — Issue a token containing the user's roles
+
+**Business Rules Applied:** BR008
+
+---
+### Process: Manage Catalog Items (Admin)
+**Trigger:** Administrator creates, updates, or deletes a catalog item via the admin portal
+**Actors:** Administrator, System
+**End Result:** Catalog item list is updated to reflect the new or removed product
+
+**Steps:**
+1. Administrator — Open the create/delete catalog item dialog
+2. System — Send the create or delete request to the Catalog Items API
+3. System — Refresh the cached catalog item list
+
+**Business Rules Applied:** BR001, BR002, BR003, BR004
+
+---
+===DOCUMENT_END===
+
+===DOCUMENT_START:04_business_rules.md===
+# Business Rules Inventory
+## eShopOnWeb
+
+> Total Rules: 12 | Critical: 5 | High: 2 | Medium: 4 | Low: 1
+
+### Validation Rules
+| Rule ID | Business Statement | Priority | Source |
+|---|---|---|---|
+| BR001 | If a catalog item's name, description, or price are updated, the name and description must not be empty and the price must be greater than zero | High | CatalogItem.cs |
+| BR002 | If a catalog item's brand is updated, the brand identifier must be a non-zero value | Medium | CatalogItem.cs |
+| BR003 | If a catalog item's type is updated, the type identifier must be a non-zero value | Medium | CatalogItem.cs |
+| BR007 | If the quantity added to a basket item is set, it must not be negative | High | BasketItem.cs |
+| BR008 | If a Buyer record is created, it must be linked to a non-empty identity (user) reference | Critical | Buyer.cs |
+| BR009 | If an order line item is created, the catalog item id, product name, and product image must all be present and the catalog item id must be valid | Critical | CatalogItemOrdered.cs |
+| BR011 | If a new order is created, it must be associated with a non-empty buyer identifier | Critical | Order.cs |
+
+### Calculation Rules
+| Rule ID | Business Statement | Priority | Source |
+|---|---|---|---|
+| BR004 | If a product picture name is provided, store a versioned image path under images/products; if no picture name is provided, clear the picture reference | Low | CatalogItem.cs |
+| BR005 | If a product is added to a basket and that product is already in the basket, increase the quantity of the existing item; otherwise add it as a new basket line item | Critical | Basket.cs |
+| BR006 | If a basket item's quantity is zero, remove it from the basket | Medium | Basket.cs |
+| BR010 | Calculate the order total as the sum of (unit price x quantity) across all order line items | Critical | Order.cs |
+
+### Approval Rules
+| Rule ID | Business Statement | Priority | Source |
+|---|---|---|---|
+| _(none identified)_ | | | |
+
+### Restriction Rules
+| Rule ID | Business Statement | Priority | Source |
+|---|---|---|---|
+| BR012 | If a customer attempts to checkout, their basket must contain at least one item, otherwise reject the checkout | Critical | GuardExtensions.cs |
+
+---
+### Config-Driven Rules
+Rules whose values come from configuration (can be changed without code deployment):
+
+| Rule ID | Parameter | Current Value | Effect |
+|---|---|---|---|
+| _(none identified)_ | None of the extracted rules are currently configuration-driven | N/A | All thresholds and conditions are hard-coded in application logic |
+===DOCUMENT_END===
+
+===DOCUMENT_START:05_data_model.md===
+# Information / Data Model
+## eShopOnWeb
+
+### Core Entities
+
+#### Catalog Item
+- **Business Definition:** A product available for sale in the catalog, including its name, description, price, image, brand, and type
+- **Key Attributes:** Id, Name, Description, Price, Picture (image path), Catalog Brand, Catalog Type
+- **States/Lifecycle:** Not formally tracked in code (inferred: Available -> Updated -> Discontinued/Removed)
+- **Relationships:**
+  - Belongs to Catalog Brand
+  - Belongs to Catalog Type
+  - Ordered as an Order Item Snapshot
+  - Added to Basket Item
+- **Business Rules:** BR001, BR002, BR003, BR004
+
+#### Catalog Type
+- **Business Definition:** A classification/category of catalog products (e.g. Mug, T-Shirt)
+- **Key Attributes:** Id, Type Name
+- **States/Lifecycle:** Not tracked
+- **Relationships:**
+  - Categorizes Catalog Items
+- **Business Rules:** BR003
+
+#### Catalog Brand
+- **Business Definition:** A brand/manufacturer associated with catalog products
+- **Key Attributes:** Id, Brand Name
+- **States/Lifecycle:** Not tracked
+- **Relationships:**
+  - Associated with Catalog Items
+- **Business Rules:** BR002
+
+#### Basket
+- **Business Definition:** A shopping cart belonging to a customer (registered or anonymous) holding items they intend to purchase
+- **Key Attributes:** Id, Buyer Id (or anonymous session id), List of Basket Items
+- **States/Lifecycle:** Active -> Transferred (anonymous to authenticated) -> Converted to Order on checkout
+- **Relationships:**
+  - Belongs to Buyer / anonymous user
+  - Has many Basket Items
+  - Transferred to Order at checkout
+- **Business Rules:** BR005, BR006, BR007
+
+#### Basket Item
+- **Business Definition:** A single product line within a customer's shopping basket, including the quantity and price at the time of adding
+- **Key Attributes:** Id, Catalog Item reference, Unit Price, Quantity
+- **States/Lifecycle:** Added -> Quantity adjusted -> Removed (if quantity reaches zero)
+- **Relationships:**
+  - Belongs to Basket
+  - References Catalog Item
+- **Business Rules:** BR005, BR006, BR007
+
+#### Buyer
+- **Business Definition:** A registered customer who has placed or can place orders, identified by their authenticated identity
+- **Key Attributes:** Id, Identity Reference, Payment Methods
+- **States/Lifecycle:** Registered -> Active (placing orders)
+- **Relationships:**
+  - Has many Payment Methods
+  - Places many Orders
+- **Business Rules:** BR008
+
+#### Order
+- **Business Definition:** A confirmed customer purchase, capturing the buyer, shipping address, and ordered items at time of checkout
+- **Key Attributes:** Id, Buyer Id, Shipping Address, Order Items
+- **States/Lifecycle:** Created (no further states tracked in extracted code)
+- **Relationships:**
+  - Belongs to Buyer
+  - Has many Order Items
+  - Ships to an Address
+- **Business Rules:** BR010, BR011, BR012
+
+#### Order Item
+- **Business Definition:** A single product line within a placed order, capturing a snapshot of the product, unit price, and quantity ordered
+- **Key Attributes:** Id, Item Ordered (product snapshot: catalog item id, name, image), Unit Price, Units
+- **States/Lifecycle:** Created at order time as an immutable snapshot
+- **Relationships:**
+  - Belongs to Order
+  - Snapshots a Catalog Item via the Order Item Snapshot
+- **Business Rules:** BR009, BR010
+
+---
+### Entity Relationship Summary
+| Entity | Relates To | Relationship Type |
+|---|---|---|
+| Catalog Item | Catalog Brand | Many-to-One |
+| Catalog Item | Catalog Type | Many-to-One |
+| Catalog Item | Basket Item | One-to-Many (referenced) |
+| Catalog Item | Order Item | One-to-Many (snapshotted) |
+| Basket | Basket Item | One-to-Many |
+| Basket | Buyer | Many-to-One (or anonymous) |
+| Buyer | Payment Method | One-to-Many |
+| Buyer | Order | One-to-Many |
+| Order | Order Item | One-to-Many |
+===DOCUMENT_END===
+
+===DOCUMENT_START:06_stakeholder_map.md===
+# Stakeholder Map
+## eShopOnWeb
+
+### Internal Stakeholders (System Users)
+
+#### Customer (Buyer)
+- **Responsibilities:** Browse catalog items, add items to basket, manage basket quantities, checkout to place orders, view order history
+- **System Access:** Catalog browsing, catalog brand listings, basket management, order placement, authentication
+- **Key Processes:** Add Item to Basket, Transfer Anonymous Basket to Authenticated User, Place Order (Checkout), Customer Authentication
+- **Permission Level:** Standard
+
+#### Anonymous User
+- **Responsibilities:** Browse catalog items, add items to a temporary basket
+- **System Access:** Catalog browsing, catalog brand listings, basket management (session-based)
+- **Key Processes:** Add Item to Basket, Transfer Anonymous Basket to Authenticated User (as the source of the transfer)
+- **Permission Level:** Standard
+
+#### Administrator
+- **Responsibilities:** Create, update, and delete catalog items; manage catalog brands and types; access the admin portal
+- **System Access:** Admin portal (catalog item management screens), catalog item services, catalog lookup data services
+- **Key Processes:** Manage Catalog Items (Admin)
+- **Permission Level:** Admin
+
+### External Stakeholders
+
+> INFERRED — not directly visible in extracted code, but implied by the business domain
+
+- **End Customers:** The general public purchasing goods through the storefront — represented in-system by the Customer (Buyer) and Anonymous User roles
+- **Brand/Manufacturer Partners:** Suppliers whose products are represented via Catalog Brand records
+- **Payment Providers:** External services associated with Buyer payment methods (not detailed in extracted rules)
+
+---
+> Note: Influence levels and org hierarchy require business validation.
+===DOCUMENT_END===
+
+===DOCUMENT_START:07_kpis_metrics.md===
+# KPIs & Metrics
+## eShopOnWeb
+
+### Operational Metrics (extracted from code/config)
+| Metric | Source | Current Threshold | Business Meaning |
+|---|---|---|---|
+| Catalog item price validity | BR001 (CatalogItem.UpdateDetails) | Price > 0 | Ensures no product can be listed or sold at zero or negative price |
+| Catalog item completeness | BR001 (CatalogItem.UpdateDetails) | Name and description must not be empty | Ensures every catalog listing has minimum descriptive information |
+| Basket item quantity validity | BR007 (BasketItem.AddQuantity) | Quantity >= 0 | Prevents negative quantities from entering basket calculations |
+| Order line item completeness | BR009 (CatalogItemOrdered) | Catalog item id, product name, and image all required | Ensures every order retains a complete audit snapshot of what was purchased |
+
+### Process Metrics
+| Process | Metric | How Measured |
+|---|---|---|
+| Add Item to Basket | Basket consolidation rate | Proportion of "add item" actions that increase an existing line (BR005) vs. create a new line |
+| Place Order (Checkout) | Empty basket rejection rate | Count of checkout attempts blocked by BR012 (empty basket guard) |
+| Place Order (Checkout) | Average order value | Derived from BR010 — sum of (unit price x quantity) per order |
+| Transfer Anonymous Basket | Basket transfer success rate | Proportion of logins where an anonymous basket is successfully merged |
+
+### Business Health Indicators
+- **Catalog data quality:** Frequency of validation failures on BR001/BR002/BR003 may indicate poor admin data entry practices
+- **Basket abandonment vs. conversion:** Comparing baskets created vs. orders placed (BR012 enforcement point) gives a proxy for cart abandonment
+- **Average basket size at checkout:** Derived from order item counts (BR009/BR010), useful for tracking upsell/cross-sell effectiveness
+
+---
+> Note: Target values and benchmarks require business input.
+===DOCUMENT_END===
+
+===DOCUMENT_START:08_motivation_model.md===
+# Business Motivation Model
+## eShopOnWeb
+
+> INFERRED from code analysis — requires business validation
+
+### Mission (inferred)
+eShopOnWeb exists to provide an online retail platform where customers can browse a product catalog, build a shopping basket (whether browsing anonymously or as a registered buyer), and complete purchases that are recorded as orders with a full snapshot of what was bought. The platform also provides administrators with tools to maintain the product catalog, ensuring customers always see accurate, valid product information.
+
+### Business Drivers (inferred)
+- **Frictionless shopping experience:** Evidence — anonymous users can build a basket without registering (Anonymous User role, Add Item to Basket process), and that basket is preserved through login (Transfer Anonymous Basket process)
+- **Data integrity of product catalog:** Evidence — strict validation rules (BR001, BR002, BR003) prevent incomplete or invalid catalog entries
+- **Accurate order record-keeping:** Evidence — orders capture immutable snapshots of product details (BR009) and calculate totals directly from line items (BR010), supporting accurate financial and historical records
+- **Operational efficiency for administrators:** Evidence — Admin Portal Operations capability with cached catalog services to minimize repeated lookups
+
+### Goals (inferred from processes)
+| Goal | Evidence | Process |
+|---|---|---|
+| Allow customers to purchase without forced registration | Anonymous basket support | Add Item to Basket |
+| Preserve customer shopping intent across sessions | Anonymous-to-authenticated basket merge | Transfer Anonymous Basket to Authenticated User |
+| Prevent invalid or empty orders from being placed | Empty basket guard | Place Order (Checkout) |
+| Maintain a clean, valid product catalog | Catalog item validation rules | Manage Catalog Items (Admin) |
+| Securely identify customers and administrators | Token-based authentication with role claims | Customer Authentication |
+
+### Constraints (extracted from rules)
+| Constraint | Source Rule | Business Impact |
+|---|---|---|
+| Catalog item price must be greater than zero | BR001 | Prevents free or negative-priced listings from being saved |
+| Catalog item name/description cannot be empty | BR001 | Ensures every product has a minimum viable listing |
+| Brand and type identifiers must be valid (non-zero) | BR002, BR003 | Prevents orphaned or miscategorized catalog items |
+| Basket item quantity cannot be negative | BR007 | Prevents corrupted basket totals |
+| Buyer must have a linked identity | BR008 | Ensures every buyer record is tied to an authenticated account |
+| Order line items must include full product snapshot | BR009 | Guarantees order history remains accurate even if catalog items later change |
+| Order must be linked to a buyer | BR011 | Prevents orphaned orders |
+| Checkout requires a non-empty basket | BR012 | Prevents zero-value or invalid orders from being created |
+===DOCUMENT_END===
+
+===DOCUMENT_START:09_operating_model.md===
+# Operating Model
+## eShopOnWeb
+
+> INFERRED from code analysis — requires business validation
+
+### Organizational Roles Identified
+- **Customer (Buyer):** Registered customers who browse the catalog, manage a basket, and place orders
+- **Anonymous User:** Unregistered visitors who can browse and build a basket, with the option to convert to a registered Customer
+- **Administrator:** Back-office staff responsible for maintaining the product catalog (items, brands, types) through a dedicated admin portal
+
+### Decision Authority (inferred)
+| Decision | Who Decides | Rule Reference |
+|---|---|---|
+| Whether a catalog item can be saved/updated | System (automated validation) | BR001, BR002, BR003 |
+| Whether a basket item quantity is acceptable | System (automated validation) | BR007 |
+| Whether checkout can proceed | System (automated guard) | BR012 |
+| Whether an order can be created | System (automated validation) | BR009, BR011 |
+| What products are available in the catalog | Administrator | Manage Catalog Items (Admin) process |
+| What price/description a product has | Administrator | BR001 |
+
+### Process Ownership (inferred)
+| Process | Owner Role | Supporting Roles |
+|---|---|---|
+| Add Item to Basket | Customer / Anonymous User | System |
+| Transfer Anonymous Basket to Authenticated User | Customer | System |
+| Place Order (Checkout) | Customer | System |
+| Customer Authentication | Customer | System |
+| Manage Catalog Items (Admin) | Administrator | System |
+
+---
+> Note: Org chart and reporting lines require HR/business input.
+===DOCUMENT_END===
+
+===DOCUMENT_START:10_business_roadmap.md===
+# Business Roadmap
+## eShopOnWeb
+
+> INFERRED from code analysis — requires business strategy input
+
+### Current State Summary
+- **Capabilities working well:**
+  - Basket / Shopping Cart Management — well-defined consolidation, validation, and cleanup rules (BR005, BR006, BR007)
+  - Order Management — strong validation and snapshot integrity (BR009, BR010, BR011, BR012)
+  - Catalog Management — solid validation on item details, brand, and type (BR001, BR002, BR003)
+
+- **Capabilities needing improvement:**
+  - Customer & Identity Management — only one extracted business rule (BR008); payment method handling and identity lifecycle appear thinly modeled
+  - Admin Portal Operations — zero business rules identified, suggesting administrative actions lack validation/business logic enforcement beyond basic create/delete
+
+- **Missing capabilities (gaps):**
+  - No order status/fulfillment lifecycle (e.g. Pending, Shipped, Delivered, Cancelled) found in extracted entities
+  - No discount, promotion, or pricing rule capability identified
+  - No inventory/stock level management identified
+  - No customer notification or order confirmation process identified
+
+### Recommended Upgrade Priorities
+| Priority | Capability | Reason | Complexity |
+|---|---|---|---|
+| 1 | Order Management — Order Status Lifecycle | No order state tracking exists; needed for fulfillment, shipping, and customer order history visibility | Medium |
+| 2 | Customer & Identity Management — Payment Method Validation | Only one rule (BR008) governs this area; payment method rules are likely needed for compliance and accuracy | Medium |
+| 3 | Admin Portal Operations — Validation & Audit | No business rules govern admin actions; adding validation and audit trails reduces risk of bad catalog data | Low |
+| 4 | Catalog Management — Inventory Tracking | No stock-level concept exists; without it, customers may order out-of-stock items | High |
+
+### Quick Wins (Low effort, high value)
+- No config-driven rules were identified in this codebase, so there are currently no "flip a setting" quick wins
+- Recommend introducing configuration for validation thresholds (e.g. minimum price, required fields) so future business rule changes (BR001-BR003) don't require code deployment
+
+### Technical Debt Identified
+- Lack of explicit state/lifecycle modeling on core entities (Catalog Item, Basket, Order) — states are currently "inferred," meaning the system likely relies on implicit status rather than explicit state machines
+- Admin Portal Operations capability has zero associated business rules, suggesting business logic may be missing or located outside the reviewed entity layer (e.g. directly in UI code)
+- Order total calculation (BR010) is recalculated rather than stored, which is good practice but should be verified for consistency with any reporting/analytics that may cache totals separately
+
+---
+> Note: Timeline and investment decisions require business leadership input.
+===DOCUMENT_END===

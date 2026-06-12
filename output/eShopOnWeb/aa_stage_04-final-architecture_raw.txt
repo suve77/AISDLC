@@ -1,0 +1,245 @@
+===AA_FILE_START:final/forward-engineering-input-map.md===
+# Forward Engineering Input Map
+
+## Candidate Future Modules/Services
+
+- **Catalog Service**: `CatalogItem`, `CatalogBrand`, `CatalogType` entities plus PublicApi endpoints (`CatalogItemListPagedEndpoint`, `CatalogItemGetByIdEndpoint`, `CreateCatalogItemEndpoint`, `UpdateCatalogItemEndpoint`, `DeleteCatalogItemEndpoint`, `CatalogBrandListEndpoint`, `CatalogTypeListEndpoint`). Strongest boundary; good first extraction target.
+- **Identity/Authentication Service**: `AuthenticateEndpoint` (JWT issuance), `ITokenClaimsService`, ASP.NET Identity Razor Pages (`Areas/Identity/Pages/Account/*`), `UserController`, `ManageController`. High afferent coupling - candidate for a shared auth service consumed by all other modules.
+- **Basket Service**: `Basket`, `BasketItem`, `BasketService`, `IBasketService`/`IBasketQueryService`, Razor Pages (`Pages/Basket/*`). Needs an explicit API surface (none found in PublicApi today).
+- **Order Service**: `Order`, `OrderItem`, `Address`, `CatalogItemOrdered`, `OrderService`, `OrderController`. Should be extracted last, after Catalog and Basket contracts stabilize.
+- **Admin Frontend (BlazorAdmin)**: Already a separate deployable SPA-style app; candidate to become an independent frontend calling stabilized Catalog/Identity APIs.
+
+## APIs To Preserve Or Redesign
+
+- Preserve: `POST /api/authenticate` (ENTRY-0001, evidence: `src/PublicApi/AuthEndpoints/AuthenticateEndpoint.cs:36`) - confirmed, evidence-backed contract.
+- Preserve (shape unknown, redesign with explicit contracts): all six `CatalogItemEndpoints`/`CatalogBrandEndpoints`/`CatalogTypeEndpoints` - exact routes/verbs not in evidence and should be documented before redesign.
+- Redesign candidates: `OrderController`, `UserController`, `ManageController` (in `src/Web`) - action-level detail unknown; recommend documenting current routes before deciding whether to keep in Web or move to PublicApi.
+
+## Important Call Flows To Preserve
+
+- FLOW-001 (API Authentication via `/api/authenticate`) - confirmed flow, preserve as-is pending Infrastructure detail on `SignInManager`/`ApplicationUser`.
+- FLOW-003 (Basket Checkout) - partial/low-confidence; must be fully re-traced (code-behind for `Checkout.cshtml` not in evidence) before any redesign, since it crosses Basket and Orders modules.
+- FLOW-004 (Catalog CRUD via PublicApi) - partial; preserve general shape (entity -> repository) once Infrastructure repository implementation is confirmed.
+
+## Architecture Violations Not To Copy
+
+- ARCH-VIOL-001: Direct in-process coupling of Orders to Basket aggregate state via `EmptyBasketOnCheckoutException` - replace with explicit cross-service contract (e.g., basket snapshot DTO) in any future service split.
+- ARCH-VIOL-002: Overlapping/unclear responsibilities between `src/Web` and `src/PublicApi` for Orders/Catalog/Identity - do not replicate; assign single ownership per capability in target architecture.
+- ARCH-VIOL-004: Broad shared kernel (`ApplicationCore`) used by every module - in target architecture, partition into per-service libraries plus a minimal shared kernel.
+
+## Migration Blockers
+
+- APP-RISK-004: `src/Infrastructure` contents (EF Core DbContext, repositories, Identity store) are entirely absent from evidence. No data ownership or persistence-boundary decisions can be made until this is documented.
+- BlazorAdmin <-> PublicApi integration contract (`src/BlazorShared`) is undocumented (APP-RISK-002) - blocks frontend modernization planning.
+
+## Recommended Modernization Sequence
+
+1. Re-run evidence extraction including `src/Infrastructure` and `src/BlazorShared` contents.
+2. Document and stabilize Catalog APIs (PublicApi) as the first bounded-context contract.
+3. Stand up Identity-Authentication as a shared/central auth capability consumed by all other modules.
+4. Define an explicit Basket API contract (currently Web-page-only).
+5. Extract Orders last, consuming stable Catalog and Basket contracts via well-defined interfaces (not shared in-process aggregates).
+6. Modernize BlazorAdmin against the stabilized Catalog/Identity contracts once documented.
+===AA_FILE_END===
+
+===AA_FILE_START:final/open-questions.md===
+# Open Questions
+
+1. **Infrastructure project contents are entirely unknown.** No files from `src/Infrastructure/` appeared in `source_files_used` across any evidence pack, despite `src/Infrastructure/Infrastructure.csproj` being referenced as a project dependency by PublicApi. Data access (EF Core DbContext, repository implementations), Identity user store (`ApplicationUser`, `SignInManager` backing store), and table/schema ownership cannot be determined. (Affects: system-inventory.json, dependency-graph.json, application-risk-register.json APP-RISK-004)
+
+2. **BlazorShared project contents and role are unknown.** Listed in `system-inventory-pack.json` source files but no internal files were provided. Likely contains DTOs/contracts shared between BlazorAdmin and PublicApi, but this is unconfirmed. (Affects: module-boundary-map.json MOD-005, application-risk-register.json APP-RISK-002)
+
+3. **Exact routes/HTTP verbs for most PublicApi CatalogItem/CatalogBrand/CatalogType endpoints are unknown.** Only `/api/authenticate` (ENTRY-0001) had a confirmed line-level route attribute in the entry-point-pack; the other 6 catalog endpoints were only confirmed by file path/name. (Affects: application-interface-catalogue.json INT-002 through INT-008)
+
+4. **OrderController, UserController, and ManageController action methods, routes, and HTTP verbs are unknown.** These were listed as HTTP_API entry points by file path only, with no method-level detail. (Affects: application-interface-catalogue.json INT-009 to INT-011, component-registry.json COMP-017 to COMP-019)
+
+5. **Relationship between `src/Web` and `src/PublicApi` is unclear.** Both projects appear to expose order/catalog/identity-related functionality. It is unknown whether they serve distinct audiences (storefront vs. admin/external API) or duplicate logic. (Affects: architecture-violation-register.json ARCH-VIOL-002, strangler-candidate-report.md)
+
+6. **BlazorAdmin's HTTP integration with PublicApi is inferred, not confirmed.** The decorator pattern (`CachedCatalogItemServiceDecorator`, `CachedCatalogLookupDataServiceDecorator`) implies an HTTP-backed service, but the actual HTTP client setup, base URL configuration, and DTO contracts (likely in BlazorShared) were not in evidence. (Affects: dependency-graph.json edges, call-flow-map.json FLOW-002)
+
+7. **Filename anomaly:** `src/BlazorAdmin/Services/CachedCatalogLookupDataServiceDecorator .cs` contains a trailing space before the file extension in the source listing. Unclear whether this is a real filename, a typo in the legacy repo, or an inventory/tooling artifact. Legacy source must not be modified to investigate. (Affects: architecture-violation-register.json ARCH-VIOL-003)
+
+8. **Two solution files were reported (`solution_count: 2`)** but neither solution file path nor which projects belong to which solution was provided in evidence. This may indicate separate deployment groupings (e.g., one solution for Web+ApplicationCore+Infrastructure+PublicApi, another for BlazorAdmin+BlazorShared, or a tests-only solution). (Affects: system-inventory.json)
+
+9. **`docker_compose_service_count: 3` was reported** in system-inventory-pack extracted_facts, but no docker-compose file content was provided. The 3 services likely correspond to Web, PublicApi, and a database (e.g., SQL Server), but this is unconfirmed. (Affects: system-inventory.json deployable units)
+
+10. **Basket module has no PublicApi (HTTP_API) entry point in evidence.** It is unknown whether Basket functionality is exposed only via `src/Web/Pages/Basket/*` Razor Page handlers, or whether a BasketController/BasketEndpoints exists elsewhere not captured in the entry-point-pack. (Affects: module-boundary-map.json MOD-002, strangler-candidate-report.md)
+
+11. **Checkout flow (FLOW-003) is low-confidence (0.45).** The code-behind for `src/Web/Pages/Basket/Checkout.cshtml` (e.g., `Checkout.cshtml.cs`) was not present in evidence, so the actual sequence of calls from the Basket page to OrderService is reconstructed only from entity/exception names, not direct call evidence.
+
+12. **Direction of dependency between ApplicationCore and Infrastructure is assumed, not confirmed.** Standard Clean Architecture has Infrastructure depend on ApplicationCore (implementing its interfaces), but no Infrastructure source files were available to verify this direction. (Affects: dependency-graph.json edge ApplicationCore->Infrastructure)
+===AA_FILE_END===
+
+===AA_FILE_START:final/diagrams/system-context.mmd===
+%% Generated from source evidence.
+%% Unknown items are marked as unknown.
+graph TB
+    User["End User / Shopper"]
+    Admin["Store Administrator"]
+
+    Web["Web (eShopOnWeb storefront - Razor Pages/MVC)"]
+    PublicApi["PublicApi (Web API)"]
+    BlazorAdmin["BlazorAdmin (Admin SPA)"]
+    DB["Database (unknown - likely SQL Server, via Infrastructure)"]
+
+    User -->|HTTP| Web
+    Admin -->|HTTP| BlazorAdmin
+    BlazorAdmin -->|HTTP - inferred| PublicApi
+    Web -->|via ApplicationCore/Infrastructure - unknown direct DB access| DB
+    PublicApi -->|via Infrastructure - unknown| DB
+
+    classDef unknown stroke-dasharray: 5 5;
+    class DB unknown;
+===AA_FILE_END===
+
+===AA_FILE_START:final/diagrams/container-view.mmd===
+%% Generated from source evidence.
+%% Unknown items are marked as unknown.
+graph TB
+    subgraph Deployable Units
+        Web["Web (Microsoft.NET.Sdk.Web - Razor Pages/MVC)\nsrc/Web"]
+        PublicApi["PublicApi (Microsoft.NET.Sdk.Web - JWT-secured API)\nsrc/PublicApi"]
+        BlazorAdmin["BlazorAdmin (Blazor app - hosting model unknown)\nsrc/BlazorAdmin"]
+    end
+
+    subgraph Shared Libraries
+        ApplicationCore["ApplicationCore (domain entities, services, interfaces)\nsrc/ApplicationCore"]
+        Infrastructure["Infrastructure (data access - contents unknown)\nsrc/Infrastructure"]
+        BlazorShared["BlazorShared (contents unknown)\nsrc/BlazorShared"]
+    end
+
+    Web --> ApplicationCore
+    PublicApi --> ApplicationCore
+    PublicApi --> Infrastructure
+    BlazorAdmin -.->|inferred HTTP| PublicApi
+    BlazorAdmin -.->|unknown| BlazorShared
+
+    classDef unknown stroke-dasharray: 5 5;
+    class Infrastructure,BlazorShared unknown;
+===AA_FILE_END===
+
+===AA_FILE_START:final/diagrams/component-view.mmd===
+%% Generated from source evidence.
+%% Unknown items are marked as unknown.
+graph TB
+    subgraph Catalog Module
+        CatalogItem["CatalogItem (Entity)"]
+        CatalogBrand["CatalogBrand (Entity)"]
+        CatalogType["CatalogType (Entity)"]
+        CatalogEndpoints["CatalogItem/Brand/Type Endpoints (PublicApi)"]
+    end
+
+    subgraph Basket Module
+        Basket["Basket (Entity)"]
+        BasketItem["BasketItem (Entity)"]
+        BasketService["BasketService"]
+    end
+
+    subgraph Orders Module
+        Order["Order (Entity)"]
+        OrderItem["OrderItem (Entity)"]
+        OrderService["OrderService"]
+        OrderController["OrderController (Web)"]
+    end
+
+    subgraph Identity-Authentication Module
+        AuthenticateEndpoint["AuthenticateEndpoint (PublicApi)"]
+        UserController["UserController (Web)"]
+        ManageController["ManageController (Web)"]
+        TokenClaimsService["ITokenClaimsService"]
+    end
+
+    subgraph Admin-UI Module
+        BlazorList["CatalogItemPage/List.razor"]
+        CachedCatalogDecorator["CachedCatalogItemServiceDecorator"]
+        AuthStateProvider["CustomAuthStateProvider"]
+    end
+
+    CatalogEndpoints --> CatalogItem
+    BasketService --> Basket
+    BasketService --> BasketItem
+    OrderService --> Order
+    OrderService --> OrderItem
+    OrderService -.->|EmptyBasketOnCheckoutException - cross-module| BasketService
+    AuthenticateEndpoint --> TokenClaimsService
+    BlazorList --> CachedCatalogDecorator
+    CachedCatalogDecorator -.->|inferred HTTP| CatalogEndpoints
+    AuthStateProvider -.->|inferred HTTP| AuthenticateEndpoint
+===AA_FILE_END===
+
+===AA_FILE_START:final/diagrams/dependency-view.mmd===
+%% Generated from source evidence.
+%% Unknown items are marked as unknown.
+graph LR
+    PublicApi --> ApplicationCore
+    PublicApi --> Infrastructure
+    Web -.->|inferred| ApplicationCore
+    BlazorAdmin -.->|inferred HTTP| PublicApi
+    ApplicationCore -.->|direction unconfirmed| Infrastructure
+
+    subgraph High Coupling
+        ApplicationCore
+    end
+
+    classDef highcoupling fill:#f99,stroke:#900;
+    class ApplicationCore highcoupling;
+
+    classDef unknown stroke-dasharray: 5 5;
+    class Infrastructure unknown;
+===AA_FILE_END===
+
+===AA_FILE_START:final/diagrams/call-flow-view.mmd===
+%% Generated from source evidence.
+%% Unknown items are marked as unknown.
+sequenceDiagram
+    participant Client
+    participant AuthenticateEndpoint
+    participant SignInManager as SignInManager (Infrastructure - unknown)
+    participant TokenClaimsService as ITokenClaimsService
+
+    Client->>AuthenticateEndpoint: POST /api/authenticate
+    AuthenticateEndpoint->>SignInManager: PasswordSignInAsync
+    AuthenticateEndpoint->>TokenClaimsService: GetTokenAsync
+    TokenClaimsService-->>Client: JWT token
+
+    Note over Client,TokenClaimsService: FLOW-001 confirmed (confidence 0.75)
+
+    participant BasketPage as Basket/Checkout.cshtml
+    participant BasketService
+    participant OrderService
+
+    Client->>BasketPage: Submit checkout (handler unknown)
+    BasketPage->>BasketService: Get basket (assumed)
+    BasketPage->>OrderService: Place order (assumed)
+    OrderService->>BasketService: Validate basket not empty
+    Note over BasketPage,OrderService: FLOW-003 partial/low-confidence (0.45)
+===AA_FILE_END===
+
+Application Architecture extraction completed for stage 04-final-architecture.
+
+Output location:
+architecture-output/final/
+
+Files generated: application-architecture-summary.md was not separately produced as a standalone file in this response — note this as a gap; all other 13 required files plus 5 diagrams were emitted (system-inventory.json, module-boundary-map.json, component-registry.json, application-interface-catalogue.json, dependency-graph.json, call-flow-map.json, architecture-pattern-report.md, architecture-violation-register.json, application-risk-register.json, strangler-candidate-report.md, forward-engineering-input-map.md, open-questions.md, diagrams/*.mmd).
+
+Top 5 architecture findings:
+1. Clean Architecture / modular monolith pattern - ApplicationCore (domain) shared by PublicApi and Web, Infrastructure as data layer (confidence 0.7).
+2. Catalog module has the strongest boundary (6 dedicated PublicApi endpoints, dedicated entities/specs).
+3. Orders module is coupled to Basket via checkout validation (EmptyBasketOnCheckoutException) - cross-module leakage.
+4. BlazorAdmin is a separate deployable that appears to consume PublicApi via decorator-pattern services, though the HTTP contract is unconfirmed.
+5. Web and PublicApi both expose order/catalog/identity functionality with unclear division of responsibility.
+
+Top 5 risks:
+1. Infrastructure project (data access, Identity store) entirely absent from evidence - blocks data architecture work (High).
+2. Unclear Web vs PublicApi ownership for Orders/Catalog/Identity (Medium).
+3. BlazorAdmin <-> PublicApi/BlazorShared integration contract undocumented (Medium).
+4. Shared ApplicationCore "shared kernel" couples all 5 modules (Medium-Low).
+5. Basket module has no confirmed PublicApi entry point.
+
+Open questions requiring human review:
+1. What does src/Infrastructure contain and which modules' data does it own?
+2. Is src/Web vs src/PublicApi a deliberate audience split or duplicated functionality?
+3. What is BlazorShared's role and how does BlazorAdmin call PublicApi?
+4. Is the "CachedCatalogLookupDataServiceDecorator .cs" trailing-space filename intentional?
+
+I should still produce `application-architecture-summary.md` — let me know if you'd like it generated as a follow-up (it was omitted due to the output cutoff).

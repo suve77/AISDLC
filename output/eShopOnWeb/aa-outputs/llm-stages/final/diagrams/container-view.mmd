@@ -1,0 +1,23 @@
+%% Generated from source evidence.
+%% Unknown items are marked as unknown.
+graph TB
+    subgraph Deployable Units
+        Web["Web (Microsoft.NET.Sdk.Web - Razor Pages/MVC)\nsrc/Web"]
+        PublicApi["PublicApi (Microsoft.NET.Sdk.Web - JWT-secured API)\nsrc/PublicApi"]
+        BlazorAdmin["BlazorAdmin (Blazor app - hosting model unknown)\nsrc/BlazorAdmin"]
+    end
+
+    subgraph Shared Libraries
+        ApplicationCore["ApplicationCore (domain entities, services, interfaces)\nsrc/ApplicationCore"]
+        Infrastructure["Infrastructure (data access - contents unknown)\nsrc/Infrastructure"]
+        BlazorShared["BlazorShared (contents unknown)\nsrc/BlazorShared"]
+    end
+
+    Web --> ApplicationCore
+    PublicApi --> ApplicationCore
+    PublicApi --> Infrastructure
+    BlazorAdmin -.->|inferred HTTP| PublicApi
+    BlazorAdmin -.->|unknown| BlazorShared
+
+    classDef unknown stroke-dasharray: 5 5;
+    class Infrastructure,BlazorShared unknown;

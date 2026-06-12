@@ -1,0 +1,66 @@
+```json
+{
+  "rules": [
+    {
+      "rule": "An order item's product name, picture URI, and price are permanently snapshotted at the moment of checkout via the CatalogItemOrdered value object — they do NOT update if the underlying CatalogItem is later changed or deleted.",
+      "source": "src/ApplicationCore/Entities/OrderAggregate/CatalogItemOrdered.cs (XML doc: 'If catalog item details change, details of the item that was part of a completed order should not change.'), used in OrderService.CreateOrderAsync",
+      "confidence": 1.0,
+      "implication": "Order history is immutable and audit-safe even if products are discontinued/repriced — but also means OrderItems.ItemOrdered_CatalogItemId can legitimately point to a deleted Catalog row (this is correct behavior, not a bug)."
+    },
+    {
+      "rule": "A basket can only contain ONE line per distinct CatalogItemId — adding the same item again increments the existing line's quantity instead of creating a duplicate row.",
+      "source": "src/ApplicationCore/Entities/BasketAggregate/Basket.cs AddItem() — checks Items.Any(i => i.CatalogItemId == catalogItemId) before adding new vs. AddQuantity",
+      "confidence": 1.0,
+      "implication": "BasketItems table will never have two rows with the same (BasketId, CatalogItemId) pair under normal application flow — a useful uniqueness assumption for data quality checks, though not enforced by a DB constraint."
+    },
+    {
+      "rule": "Lines with Quantity == 0 are removed from a basket as part of the SetQuantities operation (used by the basket update/checkout UI).",
+      "source": "src/ApplicationCore/Services/BasketService.cs SetQuantities() → basket.RemoveEmptyItems()",
+      "confidence": 1.0,
+      "implication": "BasketItems with Quantity = 0 should not persist after a SetQuantities call — any such rows found in the live DB indicate either a different code path created them or a data quality issue."
+    },
+    {
+      "rule": "On login, an anonymous user's basket is merged into their authenticated basket, and the anonymous basket is then deleted.",
+      "source": "src/ApplicationCore/Services/BasketService.cs TransferBasketAsync()",
+      "confidence": 1.0,
+      "implication": "A 'BuyerId' that looks like a GUID (rather than an email/username) in eShopCatalog.Baskets is very likely a transient anonymous-session basket awaiting transfer or abandonment — useful for distinguishing real customer baskets from anonymous ones in analytics."
+    },
+    {
+      "rule": "Checkout (CreateOrderAsync) does NOT delete or empty the source basket after creating the order.",
+      "source": "src/ApplicationCore/Services/OrderService.cs CreateOrderAsync() — no call to _basketRepository.DeleteAsync or basket.RemoveEmptyItems after order creation",
+      "confidence": 0.85,
+      "implication": "⚠️ LOW CONFIDENCE on whether this is intentional or a gap — after checkout, the basket row may persist with its items still present, potentially allowing a user to 're-checkout' the same items. Agent 2 should verify against UI flow (Checkout.cshtml / Success.cshtml) to confirm whether basket clearing happens elsewhere (e.g., a new basket is simply created on next visit using a fresh anonymous id, leaving the old one as historical residue)."
+    },
+    {
+      "rule": "Catalog item images are versioned/cache-busted via a query string ticks parameter when updated.",
+      "source": "src/ApplicationCore/Entities/CatalogItem.cs UpdatePictureUri() — appends `?{new DateTime().Ticks}`",
+      "confidence": 0.7,
+      "implication": "⚠️ LOW CONFIDENCE — `new DateTime().Ticks` always evaluates to 0 (DateTime.MinValue.Ticks), since `new DateTime()` is the default/uninitialized struct, not `DateTime.Now`. This looks like a bug: the cache-busting query string is always `?0` and never changes. Likely should be `DateTime.UtcNow.Ticks`. Flagged for Agent 2 / dev team — does not affect data architecture directly but affects PictureUri values stored in Catalog.PictureUri."
+    },
+    {
+      "rule": "Catalog item listing in the Web UI is cached for 30 seconds (sliding expiration) per (page, brand filter, type filter) combination, plus separate cached lists for all brands and all types.",
+      "source": "src/Web/Services/CachedCatalogViewModelService.cs + src/Web/Extensions/CacheHelpers.cs (DefaultCacheDuration = TimeSpan.FromSeconds(30))",
+      "confidence": 1.0,
+      "implication": "Catalog changes (new product, price update, brand/type rename) may take up to 30 seconds to appear in the storefront UI. This is a business-visible eventual-consistency window. See storage-pattern-analysis.md."
+    },
+    {
+      "rule": "Only users in the 'Administrators' role may create, update, or delete catalog items (via PublicApi) or access the admin catalog management pages (Web).",
+      "source": "[Authorize(Roles = Roles.ADMINISTRATORS)] on CreateCatalogItemEndpoint, UpdateCatalogItemEndpoint, DeleteCatalogItemEndpoint, Pages/Admin/Index.cshtml.cs, Pages/Admin/EditCatalogItem.cshtml.cs",
+      "confidence": 1.0,
+      "implication": "There is exactly one privileged role in the system. See access-control-matrix.md."
+    },
+    {
+      "rule": "A new database is seeded with exactly one admin account (admin@microsoft.com) and one demo account (demouser@microsoft.com); UserName and Email are always identical for both.",
+      "source": "src/Infrastructure/Identity/AppIdentityDbContextSeed.cs",
+      "confidence": 1.0,
+      "implication": "Any AspNetUsers row where UserName != Email indicates a user created through a different flow than the documented seed (e.g., external login provider) — useful data-quality signal."
+    },
+    {
+      "rule": "Pagination page size for the catalog is fixed at 10 items per page application-wide.",
+      "source": "src/Web/Constants.cs ITEMS_PER_PAGE = 10",
+      "confidence": 1.0,
+      "implication": "Used directly in cache-key generation (CacheHelpers.GenerateCatalogItemCacheKey) — changing this constant invalidates all existing cache key naming assumptions but has no DB schema impact."
+    }
+  ]
+}
+```

@@ -1,0 +1,3 @@
+The user didn't answer. Given the risk of overwriting a completed, live-DB-verified review with a regression based on stale code-only data, I'll stop here rather than guess.
+
+To summarize what I found: `da-outputs/` already contains a finished, DB-connected Agent 2 review (`review-summary.md`, overall confidence 0.973, "READY FOR GATE G1"), which is more advanced than the CODE-ONLY Agent 1 context provided in this prompt. Let me know which of the three options you'd like (skip, re-run on the older context, or reconcile/diff), and I'll proceed.

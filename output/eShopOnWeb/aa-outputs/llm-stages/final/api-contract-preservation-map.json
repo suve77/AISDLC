@@ -1,0 +1,163 @@
+{
+  "stage": "05-enterprise-forward-engineering",
+  "apis": [
+    {
+      "id": "API-001",
+      "name": "POST /api/authenticate",
+      "component": "AuthenticateEndpoint (PublicApi)",
+      "decision": "preserve",
+      "contract_known": true,
+      "evidence": [
+        {"source": "src/PublicApi/AuthEndpoints/AuthenticateEndpoint.cs:36", "note": "ENTRY-0001 confirmed route", "confidence": 0.75},
+        {"source": "final/diagrams/call-flow-view.mmd", "note": "FLOW-001 confirmed", "confidence": 0.75}
+      ],
+      "confidence": 0.75,
+      "notes": "Strongest-evidenced API contract; recommend preserving as-is."
+    },
+    {
+      "id": "API-002",
+      "name": "CatalogItemListPagedEndpoint",
+      "component": "CatalogItem Endpoints (PublicApi)",
+      "decision": "preserve_redesign_contract",
+      "contract_known": false,
+      "evidence": [
+        {"source": "final/forward-engineering-input-map.md", "note": "Listed by name only, route/verb unconfirmed", "confidence": 0.4}
+      ],
+      "confidence": 0.4,
+      "notes": "Functionality likely needed (consumed by BlazorAdmin); document actual route/verb before redesign (open-questions.md item 3)."
+    },
+    {
+      "id": "API-003",
+      "name": "CatalogItemGetByIdEndpoint",
+      "component": "CatalogItem Endpoints (PublicApi)",
+      "decision": "preserve_redesign_contract",
+      "contract_known": false,
+      "evidence": [
+        {"source": "final/forward-engineering-input-map.md", "confidence": 0.4}
+      ],
+      "confidence": 0.4,
+      "notes": "Route/verb unconfirmed (open-questions.md item 3)."
+    },
+    {
+      "id": "API-004",
+      "name": "CreateCatalogItemEndpoint",
+      "component": "CatalogItem Endpoints (PublicApi)",
+      "decision": "preserve_redesign_contract",
+      "contract_known": false,
+      "evidence": [
+        {"source": "final/forward-engineering-input-map.md", "confidence": 0.4}
+      ],
+      "confidence": 0.4,
+      "notes": "Route/verb unconfirmed (open-questions.md item 3)."
+    },
+    {
+      "id": "API-005",
+      "name": "UpdateCatalogItemEndpoint",
+      "component": "CatalogItem Endpoints (PublicApi)",
+      "decision": "preserve_redesign_contract",
+      "contract_known": false,
+      "evidence": [
+        {"source": "final/forward-engineering-input-map.md", "confidence": 0.4}
+      ],
+      "confidence": 0.4,
+      "notes": "Route/verb unconfirmed (open-questions.md item 3)."
+    },
+    {
+      "id": "API-006",
+      "name": "DeleteCatalogItemEndpoint",
+      "component": "CatalogItem Endpoints (PublicApi)",
+      "decision": "preserve_redesign_contract",
+      "contract_known": false,
+      "evidence": [
+        {"source": "final/forward-engineering-input-map.md", "confidence": 0.4}
+      ],
+      "confidence": 0.4,
+      "notes": "Route/verb unconfirmed (open-questions.md item 3)."
+    },
+    {
+      "id": "API-007",
+      "name": "CatalogBrandListEndpoint",
+      "component": "CatalogBrand Endpoints (PublicApi)",
+      "decision": "preserve_redesign_contract",
+      "contract_known": false,
+      "evidence": [
+        {"source": "final/forward-engineering-input-map.md", "confidence": 0.4}
+      ],
+      "confidence": 0.4,
+      "notes": "Route/verb unconfirmed (open-questions.md item 3)."
+    },
+    {
+      "id": "API-008",
+      "name": "CatalogTypeListEndpoint",
+      "component": "CatalogType Endpoints (PublicApi)",
+      "decision": "preserve_redesign_contract",
+      "contract_known": false,
+      "evidence": [
+        {"source": "final/forward-engineering-input-map.md", "confidence": 0.4}
+      ],
+      "confidence": 0.4,
+      "notes": "Route/verb unconfirmed (open-questions.md item 3)."
+    },
+    {
+      "id": "API-009",
+      "name": "OrderController (Web) endpoints",
+      "component": "OrderController (Web)",
+      "decision": "redesign_review",
+      "contract_known": false,
+      "evidence": [
+        {"source": "final/open-questions.md", "note": "item 4: action-level detail unknown", "confidence": 0.3}
+      ],
+      "confidence": 0.3,
+      "notes": "Document current routes before deciding whether to keep in Web or move to PublicApi."
+    },
+    {
+      "id": "API-010",
+      "name": "UserController (Web) endpoints",
+      "component": "UserController (Web)",
+      "decision": "redesign_review",
+      "contract_known": false,
+      "evidence": [
+        {"source": "final/open-questions.md", "note": "item 4: action-level detail unknown", "confidence": 0.3}
+      ],
+      "confidence": 0.3,
+      "notes": "Document current routes; clarify relationship to AuthenticateEndpoint/Identity."
+    },
+    {
+      "id": "API-011",
+      "name": "ManageController (Web) endpoints",
+      "component": "ManageController (Web)",
+      "decision": "redesign_review",
+      "contract_known": false,
+      "evidence": [
+        {"source": "final/open-questions.md", "note": "item 4: action-level detail unknown", "confidence": 0.3}
+      ],
+      "confidence": 0.3,
+      "notes": "Document current routes before deciding final placement."
+    },
+    {
+      "id": "API-012",
+      "name": "BlazorAdmin -> PublicApi integration contract (via BlazorShared)",
+      "component": "BlazorShared (contents unknown)",
+      "decision": "redesign_review",
+      "contract_known": false,
+      "evidence": [
+        {"source": "final/open-questions.md", "note": "items 2, 6", "confidence": 0.2},
+        {"source": "final/diagrams/container-view.mmd", "note": "BlazorShared marked unknown", "confidence": 0.2}
+      ],
+      "confidence": 0.2,
+      "notes": "Inferred HTTP integration via decorator pattern; actual HTTP client setup, base URL, and DTOs not in evidence. Blocks frontend modernization planning (APP-RISK-002)."
+    },
+    {
+      "id": "API-013",
+      "name": "Basket API (does not currently exist)",
+      "component": "BasketService",
+      "decision": "new_api_required",
+      "contract_known": false,
+      "evidence": [
+        {"source": "final/open-questions.md", "note": "item 10: no PublicApi entry point evidenced for Basket", "confidence": 0.5}
+      ],
+      "confidence": 0.5,
+      "notes": "No existing API to preserve; any service boundary involving Basket requires a new API design."
+    }
+  ]
+}
